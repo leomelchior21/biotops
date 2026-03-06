@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!DOCTYPE html><!-- BioTops v20260306-202307 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -19,7 +19,7 @@
   --ease:cubic-bezier(0.25,0.46,0.45,0.94);--bounce:cubic-bezier(0.34,1.56,0.64,1);--radius:16px;
 }
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans)}
-.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;overflow:hidden;transition:opacity 0.4s var(--ease),transform 0.4s var(--ease);z-index:1}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;overflow-y:auto;transition:opacity 0.4s var(--ease),transform 0.4s var(--ease);z-index:1}
 .screen.hidden{opacity:0;pointer-events:none;transform:translateY(12px)}
 
 /* AMORPHIC BACKGROUND */
@@ -215,7 +215,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 /* Stat chooser */
 .stat-chooser{background:var(--glass2);border:1px solid var(--border);border-radius:14px;padding:12px;width:100%;max-width:420px;margin-top:6px;flex-shrink:0}
 .stat-chooser.hidden{display:none}
-.stat-chooser-label{font-size:0.78rem;color:var(--text2);margin-bottom:10px;font-weight:500}
+.stat-chooser-label{font-size:1rem;font-weight:700;color:var(--text);margin-bottom:16px;text-align:center;letter-spacing:.01em;}
 .stat-buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .stat-btn{background:var(--glass);border:1px solid var(--border);color:var(--text);padding:9px 10px;border-radius:10px;cursor:pointer;font-size:0.72rem;font-family:var(--sans);transition:all 0.2s;text-align:left;display:flex;align-items:center;justify-content:space-between}
 .stat-btn:hover{background:var(--glass2);border-color:var(--border2)}
@@ -305,6 +305,41 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 .explain-sub{font-size:0.82rem;color:var(--text2);line-height:1.5}
 .ready-counter{font-family:var(--mono);font-size:0.75rem;color:var(--text3)}
 .continue-row{display:flex;gap:8px;width:100%}
+
+/* ── Analysis countdown ── */
+.analysis-countdown{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 20px;background:var(--glass2);border-top:1px solid var(--border);}
+.acd-text{font-size:.82rem;color:var(--text2);}
+.acd-bar-bg{width:100%;max-width:320px;height:4px;background:var(--glass3);border-radius:2px;overflow:hidden;}
+.acd-bar-fill{height:100%;background:var(--systems);border-radius:2px;}
+.acd-btn{background:var(--glass3);border:1px solid var(--border2);color:var(--text);padding:7px 18px;border-radius:20px;cursor:pointer;font-size:.78rem;font-family:var(--sans);transition:all .2s;}
+.acd-btn:hover{background:var(--glass4);}
+
+/* ── Winner explain full card ── */
+.winner-explain-box{width:100%;max-width:500px;padding:20px;display:flex;flex-direction:column;gap:14px;margin:auto;}
+.winner-full-card{background:var(--bg2);border:1px solid var(--border2);border-radius:18px;overflow:hidden;}
+.winner-full-body{display:flex;align-items:center;gap:10px;padding:12px 16px 4px;}
+.winner-full-emoji{font-size:1.8rem;}
+.winner-full-name{font-family:var(--serif);font-style:italic;font-size:1.3rem;}
+.winner-full-desc{font-size:.8rem;color:var(--text2);line-height:1.55;padding:0 16px 10px;}
+.winner-full-stats{display:flex;flex-direction:column;gap:4px;padding:0 16px 16px;}
+.wfs-row{display:flex;align-items:center;gap:7px;}
+.wfs-row.hot{background:rgba(255,255,255,.05);border-radius:6px;padding:2px 4px;margin:0 -4px;}
+.wfs-label{font-size:.65rem;color:var(--text3);width:105px;flex-shrink:0;font-family:var(--mono);}
+.wfs-bar-bg{flex:1;height:4px;background:var(--glass3);border-radius:2px;overflow:hidden;}
+.wfs-bar-fill{height:100%;border-radius:2px;}
+.wfs-val{font-size:.68rem;font-family:var(--mono);color:var(--text2);width:24px;text-align:right;}
+.wfs-val.hot-val{color:var(--plants);font-weight:700;font-size:.78rem;}
+.loser-card-dim{opacity:.45;filter:grayscale(.4);}
+
+/* ── Stat buttons emphatic ── */
+.stat-btn{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;
+  background:var(--glass2);border:2px solid var(--border2);border-radius:14px;cursor:pointer;
+  color:var(--text);font-family:var(--sans);text-align:left;transition:all .2s;min-height:72px;}
+.stat-btn-bar{position:absolute;bottom:0;left:0;height:3px;width:var(--stat-pct,50%);background:var(--systems);border-radius:0 2px 2px 0;transition:width .3s;}
+.stat-btn-name{font-size:.82rem;font-weight:600;position:relative;z-index:1;}
+.stat-btn-val{font-size:1.4rem;font-weight:800;font-family:var(--mono);color:var(--systems);position:relative;z-index:1;}
+.stat-btn:hover{background:var(--glass3);border-color:var(--systems);transform:translateY(-2px);box-shadow:0 6px 20px rgba(232,184,75,.15);}
+.stat-btn.selected{background:rgba(232,184,75,.12);border-color:var(--systems);box-shadow:0 0 0 3px rgba(232,184,75,.25);}
 </style>
 </head>
 <body>
@@ -451,7 +486,8 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
   <div class="amorph-bg"></div>
   <div class="lobby-body">
     <div class="hub-title">Join a Room</div>
-    <div class="hub-sub">Enter the 4-letter code from your host.</div>
+    <div class="hub-sub">Enter your name and the room code from your host.</div>
+    <input class="hub-input" id="joinNameInput" placeholder="Your name..." maxlength="20" style="margin-bottom:8px">
     <input class="hub-input" id="joinCodeInput" placeholder="Room code..." maxlength="8" style="text-transform:uppercase;letter-spacing:0.1em;font-family:var(--mono)">
     <button class="action-btn" onclick="joinGame()">Join →</button>
     <div id="joinStatus" style="font-size:0.82rem;color:var(--text2);text-align:center"></div>
@@ -545,20 +581,24 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 </div>
 
 <!-- ═══ WINNER EXPLAIN OVERLAY ═══ -->
-<div class="overlay" id="winnerExplainOverlay">
-  <div class="overlay-box">
-    <div class="winner-mini-card">
-      <div class="winner-mini-art"><canvas id="winnerMiniCanvas" width="112" height="150"></canvas></div>
-      <div class="winner-mini-info">
-        <h3 id="winnerCardName">—</h3>
-        <p id="winnerCardDesc">—</p>
+<div class="overlay" id="winnerExplainOverlay" style="overflow-y:auto;align-items:flex-start;padding:0">
+  <div class="overlay-box winner-explain-box">
+    <div class="winner-full-card" id="winnerFullCard">
+      <canvas id="winnerMiniCanvas" width="600" height="220" style="width:100%;height:auto;display:block"></canvas>
+      <div class="winner-full-body">
+        <div class="winner-full-emoji" id="winnerFullEmoji"></div>
+        <div>
+          <div class="winner-full-name" id="winnerCardName">—</div>
+          <div class="winner-full-cat" id="winnerFullCat"></div>
+        </div>
       </div>
+      <div class="winner-full-desc" id="winnerCardDesc">—</div>
+      <div class="winner-full-stats" id="winnerFullStats"></div>
     </div>
-    <div class="explain-prompt">🏆 Winner — explain why your card won!</div>
-    <div class="explain-sub" id="explainSub">Tell your classmates what makes your organism's design so powerful. Why did this stat beat the others?</div>
-    <div class="ready-counter" id="explainReadyCount">0 / 0 ready for next round</div>
+    <div class="explain-prompt" id="explainPromptTitle">🏆 Winner — explain why your card won!</div>
+    <div class="explain-sub" id="explainSub">Tell your classmates what makes your organism's design so powerful.</div>
     <div class="continue-row">
-      <button class="action-btn" id="explainReadyBtn" onclick="markReadyForNext()">✓ I'm ready — next round</button>
+      <button class="action-btn" id="explainReadyBtn" onclick="hostOnlyNextRound()">Next round →</button>
     </div>
   </div>
 </div>
@@ -1133,7 +1173,8 @@ function copyRoomCode(){
 }
 function showJoinScreen(){ showScreen('screen-join-lobby'); }
 function joinGame(){
-  myName=document.getElementById('playerNameInput').value.trim()||'Player';
+  const joinNameEl=document.getElementById('joinNameInput');
+  myName=(joinNameEl&&joinNameEl.value.trim())||(document.getElementById('playerNameInput').value.trim())||'Player';
   const code=document.getElementById('joinCodeInput').value.trim().toUpperCase();
   if(!code){alert('Enter a room code');return;}
   myPeerId='BT-'+code+'-'+Math.random().toString(36).slice(2,5);
@@ -1211,6 +1252,17 @@ function handleMsg(data, fromId){
       break;
     case 'READY_FOR_NEXT':
       handleReadyForNext(data);
+      break;
+    case 'SHOW_WINNER_EXPLAIN':
+      showWinnerExplain(data.result);
+      break;
+    case 'ADVANCE_ROUND':
+      document.getElementById('winnerExplainOverlay').classList.remove('show');
+      document.getElementById('battleResultOverlay').classList.remove('show');
+      // Host will broadcast NEW_ROUND right after so clients just clean up
+      document.getElementById('combatZone').innerHTML='';
+      const acd=document.getElementById('analysisCountdown');
+      if(acd) acd.remove();
       break;
   }
 }
@@ -1336,8 +1388,10 @@ function renderStatButtons(){
   const col=catColor(card.category);
   document.getElementById('statButtons').innerHTML=STAT_KEYS.map(k=>{
     const v=card.stats[k];
-    return `<button class="stat-btn ${selectedStat===k?'selected':''}" onclick="selectStat('${k}')">
-      <span>${STAT_LABELS[k]}</span>
+    const pct=Math.round(v);
+    return `<button class="stat-btn ${selectedStat===k?'selected':''}" onclick="selectStat('${k}')" style="--stat-pct:${pct}%">
+      <div class="stat-btn-bar"></div>
+      <span class="stat-btn-name">${STAT_LABELS[k]}</span>
       <span class="stat-btn-val">${v}</span>
     </button>`;
   }).join('');
@@ -1526,26 +1580,17 @@ function renderCombatCards(result){
     idx++;
   });
   
-  // After fly-in, apply winner/loser
+  // After fly-in, highlight winner — keep ALL cards on screen for analysis
   setTimeout(()=>{
-    const winnerEl=zone.querySelector(`[data-player-id="${result.winnerPlayerId}"]`);
     zone.querySelectorAll('.combat-card').forEach(el=>{
       const isWinner=el.dataset.playerId===result.winnerPlayerId;
-      if(isWinner){
-        el.classList.add('winner-card');
-      } else {
-        if(winnerEl){
-          const wR=winnerEl.getBoundingClientRect(),eR=el.getBoundingClientRect();
-          const sx=wR.left+wR.width/2-(eR.left+eR.width/2);
-          const sy=wR.top+wR.height/2-(eR.top+eR.height/2);
-          el.style.setProperty('--slide-x',sx+'px');
-          el.style.setProperty('--slide-y',sy+'px');
-        }
-        el.classList.add('loser-card');
-      }
+      el.classList.add(isWinner?'winner-card':'loser-card-dim');
     });
-    // Show winner explanation overlay
-    setTimeout(()=>showWinnerExplain(result), 900);
+    // Host gets a 10-second analysis window, then can proceed
+    if(isHost){
+      startAnalysisCountdown(result, 10);
+    }
+    // Non-host just waits
   }, 600);
 }
 function buildCombatCardHTML(card, playerName, stat){
@@ -1567,6 +1612,43 @@ function buildCombatCardHTML(card, playerName, stat){
     </div>
   </div>`;
 }
+function startAnalysisCountdown(result, secs){
+  const zone=document.getElementById('combatZone');
+  // Show countdown bar below cards
+  let countdownEl=document.getElementById('analysisCountdown');
+  if(!countdownEl){
+    countdownEl=document.createElement('div');
+    countdownEl.id='analysisCountdown';
+    countdownEl.className='analysis-countdown';
+    zone.parentNode.insertBefore(countdownEl, zone.nextSibling);
+  }
+  let remaining=secs;
+  const update=()=>{
+    countdownEl.innerHTML=`
+      <div class="acd-text">Analysing cards… <strong>${remaining}s</strong></div>
+      <div class="acd-bar-bg"><div class="acd-bar-fill" style="width:${(remaining/secs)*100}%;transition:width 1s linear"></div></div>
+      <button class="acd-btn" onclick="hostProceedFromAnalysis()">Proceed now →</button>`;
+  };
+  update();
+  const timer=setInterval(()=>{
+    remaining--;
+    update();
+    if(remaining<=0){
+      clearInterval(timer);
+      hostProceedFromAnalysis();
+    }
+  },1000);
+  window._analysisTimer=timer;
+}
+function hostProceedFromAnalysis(){
+  if(window._analysisTimer){clearInterval(window._analysisTimer);window._analysisTimer=null;}
+  const cd=document.getElementById('analysisCountdown');
+  if(cd) cd.remove();
+  const result=G&&G.roundResult;
+  if(!result) return;
+  broadcast({type:'SHOW_WINNER_EXPLAIN',result});
+  showWinnerExplain(result);
+}
 function showWinnerExplain(result){
   const card=CARDS.find(c=>c.id===result.winnerCardId);
   const player=G.players.find(p=>p.id===result.winnerPlayerId);
@@ -1576,16 +1658,40 @@ function showWinnerExplain(result){
   document.getElementById('winnerCardName').textContent=card.name;
   document.getElementById('winnerCardDesc').textContent=card.description;
   
+  // Fill emoji, category, stats
+  const emojiEl=document.getElementById('winnerFullEmoji');
+  if(emojiEl) emojiEl.textContent=card.emoji;
+  const catEl=document.getElementById('winnerFullCat');
+  if(catEl){catEl.textContent=card.category;catEl.style.cssText=`background:${col}22;color:${col};font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:10px;display:inline-block`;}
+  const statsEl=document.getElementById('winnerFullStats');
+  if(statsEl) statsEl.innerHTML=STAT_KEYS.map(k=>{
+    const v=card.stats[k]; const isA=k===result.stat;
+    return `<div class="wfs-row${isA?' hot':''}">
+      <span class="wfs-label">${STAT_LABELS[k]}</span>
+      <div class="wfs-bar-bg"><div class="wfs-bar-fill" style="width:${v}%;background:${isA?col:'rgba(255,255,255,.15)'}"></div></div>
+      <span class="wfs-val${isA?' hot-val':''}">${v}</span>
+    </div>`;
+  }).join('');
+  
   const cv=document.getElementById('winnerMiniCanvas');
+  cv.width=600; cv.height=220;
   drawCardArt(cv,card,false);
   
   const amWinner=result.winnerPlayerId===myPeerId;
+  const promptTitle=document.getElementById('explainPromptTitle');
+  if(promptTitle) promptTitle.textContent=amWinner?"🏆 That's your card!":"🏆 Winner — explain your card!";
   document.getElementById('explainSub').textContent=amWinner
-    ? `Tell everyone why ${card.name}'s ${STAT_LABELS[result.stat]} stat won! What makes this design so powerful?`
+    ? `Explain to everyone: why does ${card.name}'s ${STAT_LABELS[result.stat]} make it so powerful?`
     : `${player?player.name:'The winner'} won with ${card.name}! Listen to their explanation.`;
   
+  // Only host/winner can advance — hide button for non-host non-winner
+  const btn=document.getElementById('explainReadyBtn');
+  if(btn){
+    if(isHost){btn.textContent='Next round →';btn.style.display='';}
+    else{btn.style.display='none';}
+  }
+  
   G.readyForNext=G.readyForNext||{};
-  updateReadyCount();
   document.getElementById('winnerExplainOverlay').classList.add('show');
 }
 function updateReadyCount(){
@@ -1593,27 +1699,15 @@ function updateReadyCount(){
   const ready=Object.keys(G.readyForNext||{}).length;
   document.getElementById('explainReadyCount').textContent=`${ready} / ${active} ready for next round`;
 }
-function markReadyForNext(){
-  if(isReadyForNext) return;
-  isReadyForNext=true;
-  document.getElementById('explainReadyBtn').textContent='✓ Waiting for others…';
-  document.getElementById('explainReadyBtn').disabled=true;
-  G.readyForNext=G.readyForNext||{};
-  G.readyForNext[myPeerId]=true;
-  broadcast({type:'READY_FOR_NEXT',playerId:myPeerId});
-  updateReadyCount();
-  if(isHost) checkAllReady();
+function hostOnlyNextRound(){
+  if(!isHost) return;
+  // broadcast advance to all clients then advance locally
+  broadcast({type:'ADVANCE_ROUND'});
+  advanceRound();
 }
-function handleReadyForNext(data){
-  G.readyForNext=G.readyForNext||{};
-  G.readyForNext[data.playerId]=true;
-  updateReadyCount();
-  if(isHost) checkAllReady();
-}
-function checkAllReady(){
-  const active=G.players.filter(p=>p.cardCount>0);
-  if(active.every(p=>G.readyForNext&&G.readyForNext[p.id])) advanceRound();
-}
+function markReadyForNext(){ hostOnlyNextRound(); }
+function handleReadyForNext(data){}
+function checkAllReady(){}
 function advanceRound(){
   // Transfer cards to winner
   const result=G.roundResult;
