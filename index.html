@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>BioTops — Biomimicry Card Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<style>
+/* ════════════════════════════════════════════════════════════
+   BIOTOPS — DESIGN SYSTEM
+   Dark glassmorphism · Instrument Serif + Geist
+   ════════════════════════════════════════════════════════════ */
+:root {
+  --bg:        #06090C;
+  --bg2:       #0D1419;
+  --bg3:       #111820;
+  --glass:     rgba(255,255,255,0.03);
+  --glass2:    rgba(255,255,255,0.06);
+  --glass3:    rgba(255,255,255,0.10);
+  --glass4:    rgba(255,255,255,0.15);
+  --border:    rgba(255,255,255,0.07);
+  --border2:   rgba(255,255,255,0.13);
+  --border3:   rgba(255,255,255,0.22);
+  --text:      #F2EFE9;
+  --text2:     rgba(242,239,233,0.52);
+  --text3:     rgba(242,239,233,0.28);
+
+  --animals:   #E05A3A;
+  --plants:    #3DB87A;
+  --microbes:  #4A9EE8;
+  --systems:   #E8B84B;
+
+  --animals-g: linear-gradient(135deg,#E05A3A,#C43B1C);
+  --plants-g:  linear-gradient(135deg,#3DB87A,#1A9058);
+  --microbes-g:linear-gradient(135deg,#4A9EE8,#2370C0);
+  --systems-g: linear-gradient(135deg,#E8B84B,#C8921E);
+
+  --win:       #3DB87A;
+  --lose:      #E05A3A;
+  --accent:    #7C6CF8;
+
+  --serif:  'Instrument Serif', Georgia, serif;
+  --sans:   'Geist', system-ui, sans-serif;
+  --mono:   'Geist Mono', monospace;
+
+  --r:  10px;
+  --rl: 16px;
+  --rx: 24px;
+  --ease: cubic-bezier(.4,0,.2,1);
+  --bounce: cubic-bezier(.34,1.56,.64,1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  min-height: 100dvh;
+}
+
+/* ─── NOISE GRAIN ─────────────────────────────── */
+body::before {
+  content:''; position:fixed; inset:0; z-index:1000; pointer-events:none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  background-size: 256px;
+  opacity: 0.35;
+}
+
+/* ─── AMBIENT GLOW BG ─────────────────────────── */
+.bg-glow {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+}
+.bg-glow span {
+  position: absolute; border-radius: 50%;
+  filter: blur(120px); opacity: 0.12;
+  animation: drift var(--d,22s) ease-in-out infinite alternate;
+}
+.bg-glow span:nth-child(1){ width:700px;height:700px;background:#3DB87A;top:-300px;left:-150px;--d:20s; }
+.bg-glow span:nth-child(2){ width:600px;height:600px;background:#4A9EE8;top:20%;right:-200px;--d:27s; }
+.bg-glow span:nth-child(3){ width:500px;height:500px;background:#E05A3A;bottom:-150px;left:25%;--d:22s; }
+.bg-glow span:nth-child(4){ width:350px;height:350px;background:#E8B84B;top:55%;left:55%;--d:17s; }
+@keyframes drift { 0%{transform:translate(0,0) scale(1)} 100%{transform:translate(40px,60px) scale(1.1)} }
+
+/* ─── SCREENS ─────────────────────────────────── */
+.screen { position:relative; z-index:10; min-height:100dvh; display:none; flex-direction:column; }
+.screen.active { display:flex; }
+
+/* ═══════════════════════════════════════════════
+   DASHBOARD SCREEN
+   ═══════════════════════════════════════════════ */
+#screen-dashboard {
+  align-items: center; justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+/* Floating bg card previews */
+.dash-bg-cards {
+  position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:0;
+}
+.dash-bg-card {
+  position:absolute; border-radius:14px; overflow:hidden; opacity:0;
+  animation: floatCard var(--fd,12s) var(--fdelay,0s) ease-in-out infinite alternate;
+}
+@keyframes floatCard {
+  0%{opacity:0;transform:translateY(20px) rotate(var(--fr,0deg)) scale(0.9)}
+  15%{opacity:0.055}
+  85%{opacity:0.055}
+  100%{opacity:0;transform:translateY(-20px) rotate(var(--fr,0deg)) scale(1.05)}
+}
+.dash-content { position:relative; z-index:1; width:100%; max-width:900px; }
+
+.dashboard-logo {
+  margin-bottom: 16px;
+}
+.dashboard-logo .logo-mark {
+  width: 80px; height: 80px; border-radius: 24px;
+  background: conic-gradient(from 135deg, var(--plants), var(--microbes), var(--animals), var(--systems), var(--plants));
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 2.2rem;
+  box-shadow: 0 0 80px rgba(61,184,122,0.25), 0 0 40px rgba(74,158,232,0.15), 0 12px 40px rgba(0,0,0,0.6);
+  margin-bottom: 20px;
+  animation: logoBreath 4s ease-in-out infinite alternate;
+}
+@keyframes logoBreath {
+  0%{box-shadow:0 0 80px rgba(61,184,122,0.25),0 0 40px rgba(74,158,232,0.15),0 12px 40px rgba(0,0,0,0.6)}
+  100%{box-shadow:0 0 130px rgba(61,184,122,0.42),0 0 60px rgba(74,158,232,0.25),0 16px 60px rgba(0,0,0,0.7)}
+}
+.dashboard-title {
+  font-family: var(--serif);
+  font-size: clamp(4rem, 12vw, 7rem);
+  font-style: italic;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  background: linear-gradient(135deg, #F0EDE8 30%, rgba(240,237,232,0.5));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  margin-bottom: 12px;
+}
+.dashboard-tagline {
+  font-size: 0.9rem; color: var(--text2); letter-spacing: 0.08em;
+  text-transform: uppercase; margin-bottom: 56px;
+}
+
+.dashboard-cards {
+  display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;
+  max-width: 860px; width: 100%;
+}
+.dash-card {
+  flex: 1; min-width: 280px; max-width: 380px;
+  background: var(--glass2);
+  border: 1px solid var(--border2);
+  border-radius: var(--rx);
+  padding: 36px 32px;
+  cursor: pointer;
+  transition: transform 0.3s var(--bounce), background 0.2s, box-shadow 0.3s;
+  position: relative; overflow: hidden;
+  backdrop-filter: blur(20px);
+}
+.dash-card::before {
+  content:''; position:absolute; inset:0; border-radius: var(--rx);
+  opacity:0; transition: opacity 0.3s;
+  background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.08), transparent 60%);
+}
+.dash-card:hover { transform: translateY(-6px); box-shadow: 0 24px 60px rgba(0,0,0,0.4); }
+.dash-card:hover::before { opacity:1; }
+
+.dash-card.primary { border-color: rgba(61,184,122,0.3); }
+.dash-card.primary:hover { background: rgba(61,184,122,0.08); box-shadow: 0 24px 60px rgba(61,184,122,0.15); }
+
+.dash-icon {
+  font-size: 2.4rem; margin-bottom: 18px;
+  display: inline-block;
+}
+.dash-card-title {
+  font-family: var(--serif); font-style: italic;
+  font-size: 1.7rem; line-height: 1.1; margin-bottom: 10px;
+}
+.dash-card-desc {
+  font-size: 0.82rem; color: var(--text2); line-height: 1.7; margin-bottom: 20px;
+}
+.dash-card-tag {
+  display: inline-block; padding: 4px 12px;
+  background: var(--glass3); border: 1px solid var(--border);
+  border-radius: 20px; font-size: 0.68rem; font-weight: 600;
+  letter-spacing: 0.05em; text-transform: uppercase; color: var(--text2);
+}
+.dash-card.primary .dash-card-tag { background: rgba(61,184,122,0.15); border-color: rgba(61,184,122,0.3); color: var(--plants); }
+
+.dashboard-kingdoms {
+  display: flex; gap: 16px; margin-top: 48px; flex-wrap: wrap; justify-content: center;
+}
+.kingdom-pip {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 0.72rem; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase;
+}
+.kingdom-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* ═══════════════════════════════════════════════
+   EXPLORE SCREEN
+   ═══════════════════════════════════════════════ */
+#screen-explore {
+  padding: 0;
+}
+
+.explore-header {
+  position: sticky; top:0; z-index:100;
+  background: rgba(8,12,15,0.85); backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.explore-back {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px;
+  background: var(--glass2); border: 1px solid var(--border);
+  border-radius: var(--r); cursor: pointer;
+  font-size: 0.8rem; font-weight: 500;
+  color: var(--text2); transition: all 0.2s;
+  flex-shrink: 0;
+}
+.explore-back:hover { background: var(--glass3); color: var(--text); }
+
+.explore-title {
+  font-family: var(--serif); font-style: italic; font-size: 1.5rem;
+  margin-right: auto;
+}
+
+.filter-row {
+  display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(8,12,15,0.7); backdrop-filter: blur(12px);
+  position: sticky; top: 65px; z-index: 99;
+}
+.filter-btn {
+  padding: 6px 14px; border: 1px solid var(--border);
+  border-radius: 20px; background: var(--glass);
+  font-family: var(--sans); font-size: 0.72rem; font-weight: 500;
+  color: var(--text2); cursor: pointer; transition: all 0.2s;
+  letter-spacing: 0.03em;
+}
+.filter-btn:hover { border-color: var(--border2); color: var(--text); background: var(--glass2); }
+.filter-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px; padding: 24px;
+}
+
+/* Bio Cards */
+.bio-card {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: var(--rl);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.25s var(--bounce), box-shadow 0.25s, border-color 0.2s;
+}
+.bio-card:hover {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+}
+.bio-card[data-cat="Animals"]:hover  { border-color: rgba(224,90,58,0.4); }
+.bio-card[data-cat="Plants"]:hover   { border-color: rgba(61,184,122,0.4); }
+.bio-card[data-cat="Microbes"]:hover { border-color: rgba(74,158,232,0.4); }
+.bio-card[data-cat="Systems"]:hover  { border-color: rgba(232,184,75,0.4); }
+
+.bio-art { height: 130px; position:relative; overflow:hidden; }
+.bio-art canvas { width:100%; height:100%; display:block; }
+.bio-art-fade { position:absolute; bottom:0; left:0; right:0; height:50px; background:linear-gradient(to top, #0D1419, transparent); }
+.bio-emoji { position:absolute; top:10px; left:12px; font-size:1.5rem; filter:drop-shadow(0 2px 6px rgba(0,0,0,0.5)); }
+.bio-cat-badge {
+  position:absolute; top:10px; right:10px;
+  padding:3px 8px; border-radius:6px;
+  font-size:0.55rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase;
+}
+.bio-card[data-cat="Animals"]  .bio-cat-badge { background:rgba(224,90,58,0.85); color:#fff; }
+.bio-card[data-cat="Plants"]   .bio-cat-badge { background:rgba(61,184,122,0.85); color:#fff; }
+.bio-card[data-cat="Microbes"] .bio-cat-badge { background:rgba(74,158,232,0.85); color:#fff; }
+.bio-card[data-cat="Systems"]  .bio-cat-badge { background:rgba(232,184,75,0.85); color:#111; }
+
+.bio-body { padding: 14px 16px 16px; }
+.bio-name {
+  font-family: var(--serif); font-style: italic;
+  font-size: 1.1rem; margin-bottom: 5px; line-height: 1.2;
+}
+.bio-desc {
+  font-size: 0.75rem; color: var(--text2); line-height: 1.55; margin-bottom: 12px;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.bio-stats { display:flex; flex-direction:column; gap:4px; }
+.stat-row { display:flex; align-items:center; gap:6px; }
+.stat-lbl { font-size:0.5rem; font-weight:700; color:var(--text3); width:48px; min-width:48px; text-transform:uppercase; letter-spacing:0.2px; }
+.stat-track { flex:1; height:3px; background:rgba(255,255,255,0.07); border-radius:2px; overflow:hidden; }
+.stat-fill { height:100%; border-radius:2px; width:0; transition:width 0.9s var(--ease); }
+.bio-card.visible .stat-fill { width:var(--w) !important; }
+.stat-num { font-size:0.6rem; font-weight:700; width:22px; text-align:right; color:var(--text3); }
+
+.bio-card[data-cat="Animals"]  .stat-fill { background:var(--animals); }
+.bio-card[data-cat="Plants"]   .stat-fill { background:var(--plants); }
+.bio-card[data-cat="Microbes"] .stat-fill { background:var(--microbes); }
+.bio-card[data-cat="Systems"]  .stat-fill { background:var(--systems); }
+
+/* Card Modal */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 800;
+  background: rgba(0,0,0,0.8); backdrop-filter: blur(12px);
+  display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal-sheet {
+  width: 100%; max-width: 680px; max-height: 90dvh;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--rx) var(--rx) 0 0;
+  overflow-y: auto; overscroll-behavior: contain;
+  transform: translateY(100%); transition: transform 0.4s var(--bounce);
+}
+.modal-overlay.open .modal-sheet { transform: translateY(0); }
+
+.modal-art { height: 200px; position: relative; overflow: hidden; }
+.modal-art canvas { width:100%; height:100%; display:block; }
+.modal-art-overlay { position:absolute; bottom:0; left:0; right:0; height:80px; background:linear-gradient(to top, var(--bg2), transparent); }
+.modal-art-emoji { position:absolute; bottom:20px; left:24px; font-size:2.5rem; }
+.modal-art-cat { position:absolute; bottom:24px; right:20px; padding:4px 12px; border-radius:8px; font-size:0.65rem; font-weight:700; text-transform:uppercase; color:#fff; }
+
+.modal-body { padding: 24px; }
+.modal-name { font-family: var(--serif); font-style: italic; font-size: 1.8rem; margin-bottom: 6px; line-height: 1.1; }
+.modal-desc { font-size: 0.85rem; color: var(--text2); line-height: 1.7; margin-bottom: 24px; }
+
+.modal-stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+.modal-stat-card {
+  background: var(--glass); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 12px 14px;
+}
+.modal-stat-name { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text3); margin-bottom: 4px; }
+.modal-stat-val { font-family: var(--mono); font-size: 1.6rem; font-weight: 600; margin-bottom: 3px; }
+.modal-stat-reason { font-size: 0.7rem; color: var(--text2); line-height: 1.5; }
+
+.modal-lesson {
+  background: linear-gradient(135deg, rgba(61,184,122,0.1), rgba(74,158,232,0.1));
+  border: 1px solid rgba(61,184,122,0.2);
+  border-radius: var(--rl); padding: 18px 20px; margin-bottom: 16px;
+}
+.modal-lesson-label { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--plants); margin-bottom: 6px; }
+.modal-lesson-text { font-size: 0.85rem; line-height: 1.65; }
+
+.modal-arch { font-size: 0.8rem; color: var(--text2); line-height: 1.6; padding: 14px 18px; background: var(--glass); border-radius: var(--r); margin-bottom: 20px; }
+.modal-arch strong { color: var(--text); }
+
+.modal-close {
+  position: sticky; top: 16px; float: right; margin: -60px 16px 0 0;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--glass3); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 1rem; transition: all 0.2s;
+  z-index: 10;
+}
+.modal-close:hover { background: rgba(255,255,255,0.15); }
+
+/* ═══════════════════════════════════════════════
+   GAME HUB SCREEN (lobby entry)
+   ═══════════════════════════════════════════════ */
+#screen-game-hub {
+  align-items: center; justify-content: center; padding: 40px 20px; text-align: center;
+}
+.hub-title {
+  font-family: var(--serif); font-style: italic;
+  font-size: clamp(2rem, 7vw, 3.5rem); margin-bottom: 8px;
+}
+.hub-subtitle { font-size: 0.85rem; color: var(--text2); margin-bottom: 40px; }
+
+.hub-name-row {
+  display: flex; gap: 10px; max-width: 400px; width: 100%; margin-bottom: 32px;
+}
+.hub-input {
+  flex: 1; padding: 12px 16px;
+  background: var(--glass2); border: 1px solid var(--border2);
+  border-radius: var(--r); color: var(--text);
+  font-family: var(--sans); font-size: 0.9rem;
+  outline: none; transition: border-color 0.2s;
+}
+.hub-input::placeholder { color: var(--text3); }
+.hub-input:focus { border-color: rgba(61,184,122,0.5); }
+
+.hub-options { display: flex; gap: 16px; max-width: 700px; width: 100%; flex-wrap: wrap; justify-content: center; }
+
+.hub-option {
+  flex: 1; min-width: 220px;
+  background: var(--glass2); border: 1px solid var(--border2);
+  border-radius: var(--rx); padding: 32px 24px;
+  cursor: pointer; transition: all 0.3s var(--bounce);
+  backdrop-filter: blur(20px);
+}
+.hub-option:hover { transform: translateY(-5px); }
+.hub-option.host:hover { background: rgba(61,184,122,0.08); border-color: rgba(61,184,122,0.3); box-shadow: 0 20px 50px rgba(61,184,122,0.15); }
+.hub-option.join:hover { background: rgba(74,158,232,0.08); border-color: rgba(74,158,232,0.3); box-shadow: 0 20px 50px rgba(74,158,232,0.15); }
+
+.hub-option-icon { font-size: 2rem; margin-bottom: 14px; }
+.hub-option-title { font-family: var(--serif); font-style: italic; font-size: 1.5rem; margin-bottom: 8px; }
+.hub-option-desc { font-size: 0.78rem; color: var(--text2); line-height: 1.6; }
+
+.hub-back {
+  position: absolute; top: 20px; left: 20px;
+  display: flex; align-items: center; gap: 7px;
+  padding: 8px 14px; background: var(--glass2); border: 1px solid var(--border);
+  border-radius: var(--r); cursor: pointer; font-size: 0.78rem; color: var(--text2);
+  transition: all 0.2s;
+}
+.hub-back:hover { color: var(--text); background: var(--glass3); }
+
+/* ═══════════════════════════════════════════════
+   LOBBY SCREENS (host + join)
+   ═══════════════════════════════════════════════ */
+#screen-host-lobby, #screen-join-lobby {
+  align-items: center; justify-content: center; padding: 40px 20px; text-align: center;
+}
+
+.lobby-card {
+  background: var(--glass2); border: 1px solid var(--border2);
+  border-radius: var(--rx); padding: 40px 36px; max-width: 500px; width: 100%;
+  backdrop-filter: blur(24px);
+}
+.lobby-title { font-family: var(--serif); font-style: italic; font-size: 2rem; margin-bottom: 8px; }
+.lobby-sub { font-size: 0.82rem; color: var(--text2); margin-bottom: 28px; line-height: 1.6; }
+
+.room-id-display {
+  background: var(--glass); border: 1px solid var(--border2);
+  border-radius: var(--r); padding: 16px 20px; margin-bottom: 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.room-id-code { font-family: var(--mono); font-size: 1.8rem; font-weight: 600; letter-spacing: 0.1em; color: var(--plants); }
+.room-id-copy {
+  padding: 7px 14px; background: rgba(61,184,122,0.15); border: 1px solid rgba(61,184,122,0.3);
+  border-radius: 7px; cursor: pointer; font-size: 0.72rem; font-weight: 600; color: var(--plants);
+  transition: all 0.2s;
+}
+.room-id-copy:hover { background: rgba(61,184,122,0.25); }
+
+.player-list { text-align: left; margin-bottom: 24px; }
+.player-list-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 10px; }
+.player-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: var(--r);
+  background: var(--glass); border: 1px solid var(--border);
+  margin-bottom: 6px; font-size: 0.82rem;
+}
+.player-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--plants); flex-shrink:0; }
+.player-dot.host { background: var(--systems); }
+.player-count-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 2px 9px; background: var(--glass2); border: 1px solid var(--border);
+  border-radius: 20px; font-size: 0.65rem; font-weight: 600; color: var(--text2);
+  margin-left: auto;
+}
+
+.join-input-row { display: flex; gap: 10px; margin-bottom: 16px; }
+
+/* Status messages */
+.status-msg {
+  font-size: 0.78rem; padding: 10px 16px; border-radius: var(--r);
+  margin-bottom: 16px; line-height: 1.5;
+}
+.status-msg.info    { background: rgba(74,158,232,0.1); border: 1px solid rgba(74,158,232,0.2); color: var(--microbes); }
+.status-msg.success { background: rgba(61,184,122,0.1); border: 1px solid rgba(61,184,122,0.2); color: var(--plants); }
+.status-msg.error   { background: rgba(224,90,58,0.1); border: 1px solid rgba(224,90,58,0.2); color: var(--animals); }
+.status-msg.warn    { background: rgba(232,184,75,0.1); border: 1px solid rgba(232,184,75,0.2); color: var(--systems); }
+
+/* ═══════════════════════════════════════════════
+   GAME SCREEN — MAIN BATTLE ARENA
+   ═══════════════════════════════════════════════ */
+#screen-game {
+  padding: 0; overflow: hidden; height: 100dvh;
+}
+
+/* Top HUD */
+.game-hud {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  padding: 12px 20px;
+  background: rgba(8,12,15,0.9); backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.hud-round {
+  font-family: var(--serif); font-style: italic; font-size: 1.1rem;
+  margin-right: auto;
+}
+.hud-players { display: flex; gap: 6px; flex: 1; overflow-x: auto; padding: 4px 0; }
+.hud-player-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--glass2); border: 1px solid var(--border);
+  border-radius: 20px; padding: 5px 12px; flex-shrink: 0;
+  transition: all 0.3s;
+}
+.hud-player-chip.me { border-color: rgba(61,184,122,0.3); background: rgba(61,184,122,0.08); }
+.hud-player-chip.chooser { border-color: rgba(232,184,75,0.4); background: rgba(232,184,75,0.06); animation: chipPulse 1.5s ease-in-out infinite; }
+.hud-player-chip.eliminated { opacity: 0.25; filter: grayscale(1); }
+@keyframes chipPulse { 0%,100%{box-shadow:0 0 0 0 rgba(232,184,75,0.4)} 50%{box-shadow:0 0 0 4px rgba(232,184,75,0)} }
+.hud-chip-name { font-size: 0.72rem; font-weight: 600; color: var(--text); }
+.hud-chip-count {
+  font-family: var(--mono); font-size: 0.75rem; font-weight: 700; color: var(--plants);
+  background: rgba(61,184,122,0.12); border-radius: 10px; padding: 1px 7px;
+  min-width: 26px; text-align: center;
+}
+.hud-player-chip.me .hud-chip-count { background: rgba(61,184,122,0.22); }
+
+/* Battle arena — centre stage */
+.battle-arena {
+  position: fixed; top: 60px; left: 0; right: 0; bottom: 200px;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+
+.arena-message {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  text-align: center; pointer-events: none; z-index: 10;
+}
+.arena-msg-title {
+  font-family: var(--serif); font-style: italic;
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  text-shadow: 0 0 40px rgba(255,255,255,0.2);
+}
+.arena-msg-sub { font-size: 0.8rem; color: var(--text2); margin-top: 6px; }
+
+/* Stat pick buttons for turn chooser */
+.stat-chooser {
+  position: fixed; top: 60px; left: 0; right: 0; bottom: 200px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 20px; z-index: 50;
+}
+.stat-chooser-label {
+  font-size: 0.75rem; color: var(--text2); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px;
+}
+.stat-chooser-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 440px; width: 100%; }
+@media (max-width: 400px) { .stat-chooser-grid { grid-template-columns: repeat(2,1fr); } }
+.stat-pick-btn {
+  padding: 14px 10px; background: var(--glass2); border: 1px solid var(--border2);
+  border-radius: var(--rl); cursor: pointer; font-family: var(--sans); font-size: 0.78rem; font-weight: 600;
+  color: var(--text); text-align: center; transition: all 0.2s var(--bounce);
+}
+.stat-pick-btn:hover { transform: scale(1.04); background: var(--glass3); border-color: rgba(61,184,122,0.4); color: var(--plants); }
+
+/* Center combat zone — where cards fly */
+.combat-zone {
+  position: relative; width: 100%; height: 100%; max-width: 700px;
+  display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+}
+
+/* Flying combat cards */
+.combat-card {
+  width: 130px; border-radius: var(--rl);
+  background: var(--bg2); border: 2px solid var(--border2);
+  overflow: hidden; position: absolute;
+  transition: all 0.6s var(--bounce), opacity 0.4s;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+.combat-card.flying-in {
+  animation: flyIn 0.5s var(--bounce) forwards;
+}
+.combat-card.winner-card {
+  border-color: var(--plants);
+  box-shadow: 0 0 0 3px rgba(61,184,122,0.3), 0 16px 40px rgba(61,184,122,0.2);
+  animation: winnerPop 0.4s var(--bounce);
+}
+.combat-card.loser-card {
+  opacity: 0.4; filter: grayscale(0.5);
+  animation: loserSlide 0.7s 0.35s var(--ease) forwards;
+}
+@keyframes loserSlide {
+  0%  { transform: scale(0.92); opacity: 0.4; }
+  40% { transform: translateX(var(--slide-x,0)) translateY(var(--slide-y,0)) scale(0.75); }
+  100%{ transform: translateX(var(--slide-x,0)) translateY(var(--slide-y,0)) scale(0); opacity: 0; }
+}
+.combat-card.flying-away {
+  animation: flyAway 0.7s var(--ease) forwards;
+}
+
+@keyframes flyIn {
+  from { opacity:0; transform: scale(0.5) translateY(40px); }
+  to   { opacity:1; transform: scale(1) translateY(0); }
+}
+@keyframes winnerPop {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes flyAway {
+  to { opacity:0; transform: scale(0.3) translateY(80px); }
+}
+
+.cc-art { height: 80px; position: relative; overflow: hidden; }
+.cc-art canvas { width:100%; height:100%; display:block; }
+.cc-art-fade { position:absolute; bottom:0; left:0; right:0; height:30px; background:linear-gradient(to top, var(--bg2), transparent); }
+.cc-emoji { position:absolute; top:5px; left:7px; font-size:1rem; }
+.cc-player { position:absolute; bottom:4px; right:6px; font-size:0.5rem; font-weight:700; background: var(--glass3); padding:1px 5px; border-radius:4px; }
+.cc-body { padding: 8px 10px; }
+.cc-name { font-family: var(--serif); font-style: italic; font-size: 0.82rem; margin-bottom: 6px; line-height: 1.2; }
+.cc-stats { display: flex; flex-direction: column; gap: 3px; }
+.cc-stat-row { display: flex; align-items: center; gap: 4px; }
+.cc-stat-lbl { font-size: 0.44rem; font-weight: 700; color: var(--text3); width: 40px; min-width:40px; text-transform:uppercase; }
+.cc-stat-track { flex:1; height:2px; background:rgba(255,255,255,0.07); border-radius:1px; overflow:hidden; }
+.cc-stat-fill { height:100%; border-radius:1px; }
+.cc-stat-val { font-size:0.52rem; font-weight:800; width:18px; text-align:right; color:var(--text3); }
+.cc-stat-row.chosen .cc-stat-lbl, .cc-stat-row.chosen .cc-stat-val { color: var(--plants); }
+.cc-stat-row.chosen .cc-stat-fill { background: var(--plants) !important; }
+
+/* ─── FAN HAND (bottom) ─────────────────────────────── */
+.fan-hand-zone {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 150;
+  height: 200px;
+}
+
+.fan-toggle {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(8,12,15,0.9); backdrop-filter: blur(12px);
+  border: 1px solid var(--border2); border-bottom: none;
+  border-radius: 12px 12px 0 0; padding: 8px 20px;
+  cursor: pointer; font-size: 0.72rem; font-weight: 600; color: var(--text2);
+  transition: all 0.2s;
+}
+.fan-toggle:hover { color: var(--text); }
+.fan-toggle .card-count { font-family: var(--mono); font-size: 0.9rem; color: var(--plants); font-weight: 700; }
+
+.fan-container {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 200px;
+  background: rgba(8,12,15,0.95); backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  overflow-x: auto; overflow-y: hidden;
+  display: flex; align-items: flex-end;
+  padding: 12px 24px 10px;
+  gap: 8px;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  transition: transform 0.35s var(--bounce), opacity 0.3s;
+  transform: translateY(100%); opacity: 0;
+}
+.fan-container.open { transform: translateY(0); opacity: 1; }
+
+.hand-card {
+  flex-shrink: 0; width: 100px; border-radius: 10px;
+  background: var(--bg2); border: 1.5px solid var(--border2);
+  overflow: hidden; cursor: pointer;
+  transition: transform 0.25s var(--bounce), border-color 0.2s, box-shadow 0.2s;
+  scroll-snap-align: start;
+  touch-action: manipulation;
+}
+.hand-card:hover, .hand-card:active { transform: translateY(-20px) scale(1.05); }
+.hand-card.selected {
+  border-color: var(--plants);
+  box-shadow: 0 0 0 2px rgba(61,184,122,0.4), 0 -12px 24px rgba(61,184,122,0.2);
+  transform: translateY(-16px);
+}
+.hand-card.selected .hc-art-fade { background: linear-gradient(to top, rgba(5,20,12,0.95), transparent); }
+
+.hc-art { height: 65px; position:relative; overflow:hidden; }
+.hc-art canvas { width:100%; height:100%; display:block; }
+.hc-art-fade { position:absolute; bottom:0; left:0; right:0; height:25px; background:linear-gradient(to top, var(--bg2), transparent); }
+.hc-emoji { position:absolute; top:4px; left:6px; font-size:0.85rem; }
+.hc-body { padding: 5px 7px 8px; }
+.hc-name { font-size: 0.6rem; font-weight: 700; line-height: 1.2; margin-bottom: 3px; color: var(--text); }
+.hc-val { font-family: var(--mono); font-size: 0.85rem; color: var(--plants); font-weight: 700; display: none; }
+.hand-card.selected .hc-val { display: block; }
+.hc-deep {
+  width: 100%; padding: 4px 0;
+  background: transparent; border: none; border-top: 1px solid var(--border);
+  font-family: var(--sans); font-size: 0.5rem; font-weight: 600;
+  color: var(--text3); cursor: pointer; transition: color 0.2s; text-align: center;
+}
+.hc-deep:hover { color: var(--plants); }
+
+/* Battle result overlay */
+.battle-result-overlay {
+  position: fixed; inset: 0; z-index: 300; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 0.4s;
+}
+.battle-result-overlay.show { opacity: 1; pointer-events: all; }
+.battle-result-card {
+  background: rgba(13,20,25,0.96); backdrop-filter: blur(32px);
+  border: 1px solid var(--border2); border-radius: var(--rx);
+  padding: 36px 40px; text-align: center; max-width: 400px; width: 90%;
+  animation: resultPop 0.5s var(--bounce);
+}
+@keyframes resultPop { from{transform:scale(0.7);opacity:0} to{transform:scale(1);opacity:1} }
+.result-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text3); margin-bottom: 8px; }
+.result-winner-name { font-family: var(--serif); font-style: italic; font-size: 2.4rem; margin-bottom: 4px; }
+.result-winner-card { font-size: 0.85rem; color: var(--text2); margin-bottom: 20px; }
+.result-scores { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 24px; }
+.result-score-pill {
+  padding: 6px 14px; border-radius: 20px;
+  background: var(--glass2); border: 1px solid var(--border);
+  font-size: 0.72rem;
+}
+.result-score-pill.winner { background: rgba(61,184,122,0.15); border-color: rgba(61,184,122,0.3); color: var(--plants); }
+
+/* Game over screen */
+.game-over-overlay {
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(0,0,0,0.9); backdrop-filter: blur(20px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.5s;
+}
+.game-over-overlay.show { opacity: 1; pointer-events: all; }
+.game-over-card {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: var(--rx); padding: 50px 44px; text-align: center; max-width: 440px; width: 90%;
+  animation: resultPop 0.6s var(--bounce);
+}
+.game-over-trophy { font-size: 4rem; margin-bottom: 16px; }
+.game-over-title { font-family: var(--serif); font-style: italic; font-size: 2.5rem; margin-bottom: 8px; }
+.game-over-sub { font-size: 0.85rem; color: var(--text2); margin-bottom: 28px; }
+
+/* ─── SHARED BUTTONS ────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 22px; border: none; border-radius: var(--r);
+  font-family: var(--sans); font-size: 0.82rem; font-weight: 600;
+  cursor: pointer; transition: all 0.2s var(--bounce);
+  letter-spacing: 0.01em;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(0); }
+.btn-primary { background: var(--text); color: var(--bg); }
+.btn-primary:hover { box-shadow: 0 8px 24px rgba(240,237,232,0.2); }
+.btn-green { background: var(--plants); color: #fff; }
+.btn-green:hover { box-shadow: 0 8px 24px rgba(61,184,122,0.4); }
+.btn-blue  { background: var(--microbes); color: #fff; }
+.btn-blue:hover  { box-shadow: 0 8px 24px rgba(74,158,232,0.4); }
+.btn-ghost { background: var(--glass2); border: 1px solid var(--border2); color: var(--text2); }
+.btn-ghost:hover { color: var(--text); background: var(--glass3); }
+.btn-sm { padding: 8px 16px; font-size: 0.75rem; }
+.btn:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+
+.waiting-dots::after {
+  content: ''; animation: dots 1.4s infinite;
+}
+@keyframes dots { 0%{content:'.'} 33%{content:'..'} 66%{content:'...'} 100%{content:'.'} }
+
+/* ─── UTILITY ─────────────────────────────────────── */
+.hidden { display: none !important; }
+.flex { display: flex; }
+.gap-8 { gap: 8px; }
+.gap-12 { gap: 12px; }
+.mt-12 { margin-top: 12px; }
+.mt-20 { margin-top: 20px; }
+.center { text-align: center; }
+
+@media (max-width: 600px) {
+  .modal-stats-grid { grid-template-columns: 1fr; }
+  .hub-options { flex-direction: column; align-items: center; }
+  .hub-option { max-width: 340px; }
+}
+</style>
+</head>
+<body>
+<div class="bg-glow">
+  <span></span><span></span><span></span><span></span>
+</div>
+
+<!-- MODALS & OVERLAYS (shared) -->
+<div class="modal-overlay" id="cardModal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-sheet" id="cardModalSheet">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-art"><canvas id="modalCanvas" width="680" height="200"></canvas>
+      <div class="modal-art-overlay"></div>
+      <div class="modal-art-emoji" id="modalEmoji"></div>
+      <div class="modal-art-cat" id="modalCat"></div>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="battle-result-overlay" id="battleResultOverlay">
+  <div class="battle-result-card" id="battleResultCard">
+    <div class="result-label">Round Result</div>
+    <div class="result-winner-name" id="resWinnerName"></div>
+    <div class="result-winner-card" id="resWinnerCard"></div>
+    <div class="result-scores" id="resScores"></div>
+    <button class="btn btn-primary" onclick="dismissResult()">Continue →</button>
+  </div>
+</div>
+
+<div class="game-over-overlay" id="gameOverOverlay">
+  <div class="game-over-card">
+    <div class="game-over-trophy">🏆</div>
+    <div class="game-over-title" id="goTitle">Game Over</div>
+    <div class="game-over-sub" id="goSub"></div>
+    <div class="flex gap-12 mt-12" style="justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-green" onclick="goToDashboard()">Back to Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: DASHBOARD
+     ══════════════════════════════════════ -->
+<div class="screen active" id="screen-dashboard">
+  <div class="dash-bg-cards" id="dashBgCards"></div>
+  <div class="dash-content">
+  <div class="dashboard-logo">
+    <div class="logo-mark">🧬</div>
+  </div>
+  <div class="dashboard-title">BioTops</div>
+  <div class="dashboard-tagline">40 cards · 4 kingdoms · Nature's design intelligence</div>
+
+  <div class="dashboard-cards">
+    <div class="dash-card" onclick="showScreen('screen-explore'); initExplore()">
+      <div class="dash-icon">🔍</div>
+      <div class="dash-card-title">Explore all cards</div>
+      <div class="dash-card-desc">Study all 40 biomimicry organisms. Filter by kingdom, deep-dive into every design lesson.</div>
+      <span class="dash-card-tag">40 cards · self-paced</span>
+    </div>
+    <div class="dash-card primary" onclick="showScreen('screen-game-hub')">
+      <div class="dash-icon">⚡</div>
+      <div class="dash-card-title">Launch BioTops Game</div>
+      <div class="dash-card-desc">Multiplayer Super Trunfo! Host a table, deal cards, battle on stats. Last player with all cards wins.</div>
+      <span class="dash-card-tag">2–15 players · P2P live</span>
+    </div>
+  </div>
+
+  <div class="dashboard-kingdoms">
+    <div class="kingdom-pip"><div class="kingdom-dot" style="background:var(--animals)"></div>Animals</div>
+    <div class="kingdom-pip"><div class="kingdom-dot" style="background:var(--plants)"></div>Plants</div>
+    <div class="kingdom-pip"><div class="kingdom-dot" style="background:var(--microbes)"></div>Microbes</div>
+    <div class="kingdom-pip"><div class="kingdom-dot" style="background:var(--systems)"></div>Systems</div>
+  </div>
+  </div><!-- end dash-content -->
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: EXPLORE
+     ══════════════════════════════════════ -->
+<div class="screen" id="screen-explore">
+  <div class="explore-header">
+    <button class="explore-back" onclick="goToDashboard()">← Back to Menu</button>
+    <div class="explore-title">Explore Cards</div>
+    <span style="font-size:0.72rem;color:var(--text3)" id="exploreCount">40 cards</span>
+  </div>
+  <div class="filter-row">
+    <button class="filter-btn active" data-filter="all">All 40</button>
+    <button class="filter-btn" data-filter="Animals">🐾 Animals</button>
+    <button class="filter-btn" data-filter="Plants">🌿 Plants</button>
+    <button class="filter-btn" data-filter="Microbes">🔬 Microbes</button>
+    <button class="filter-btn" data-filter="Systems">🧠 Systems</button>
+    <button class="filter-btn" data-filter="top-sustain">🌍 Sustainability+</button>
+    <button class="filter-btn" data-filter="top-innovate">💡 Innovation+</button>
+  </div>
+  <div class="card-grid" id="cardGrid"></div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: GAME HUB
+     ══════════════════════════════════════ -->
+<div class="screen" id="screen-game-hub">
+  <button class="hub-back" onclick="goToDashboard()">← Menu</button>
+  <div class="hub-title">BioTops Game</div>
+  <div class="hub-subtitle">Enter your name, then host a table or join one.</div>
+
+  <div class="hub-name-row">
+    <input class="hub-input" id="playerNameInput" placeholder="Your name (max 12 chars)" maxlength="12" oninput="this.value=this.value.slice(0,12)">
+  </div>
+
+  <div class="hub-options">
+    <div class="hub-option host" onclick="goHost()">
+      <div class="hub-option-icon">🏠</div>
+      <div class="hub-option-title">Host a table</div>
+      <div class="hub-option-desc">Create a room and share the code. Deal cards to everyone when ready.</div>
+    </div>
+    <div class="hub-option join" onclick="goJoin()">
+      <div class="hub-option-icon">🔗</div>
+      <div class="hub-option-title">Join a table</div>
+      <div class="hub-option-desc">Enter the room code your classmate shared to join the game.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: HOST LOBBY
+     ══════════════════════════════════════ -->
+<div class="screen" id="screen-host-lobby">
+  <button class="hub-back" onclick="showScreen('screen-game-hub')">← Back</button>
+  <div class="lobby-card">
+    <div class="lobby-title">Your Room</div>
+    <div class="lobby-sub">Share this code. When everyone has joined, deal the cards!</div>
+    <div class="room-id-display">
+      <div class="room-id-code" id="hostRoomId">⏳</div>
+      <button class="room-id-copy" onclick="copyRoomId()">Copy</button>
+    </div>
+    <div id="hostStatus"></div>
+    <div class="player-list">
+      <div class="player-list-label">Players in room <span class="player-count-badge" id="playerCountBadge">1</span></div>
+      <div id="hostPlayerList"></div>
+    </div>
+    <button class="btn btn-green" id="dealBtn" onclick="hostDealCards()" disabled>🃏 Deal cards &amp; start game</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: JOIN LOBBY
+     ══════════════════════════════════════ -->
+<div class="screen" id="screen-join-lobby">
+  <button class="hub-back" onclick="showScreen('screen-game-hub')">← Back</button>
+  <div class="lobby-card">
+    <div class="lobby-title">Join a Room</div>
+    <div class="lobby-sub">Enter the 4-letter room code from your host.</div>
+    <div class="join-input-row">
+      <input class="hub-input" id="joinCodeInput" placeholder="Room code (e.g. BT42)" maxlength="6" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
+      <button class="btn btn-blue" onclick="joinRoom()">Join</button>
+    </div>
+    <div id="joinStatus"></div>
+    <div class="player-list" id="joinPlayerListWrap" style="display:none">
+      <div class="player-list-label">Players <span class="player-count-badge" id="joinPlayerCountBadge">0</span></div>
+      <div id="joinPlayerList"></div>
+    </div>
+    <div id="joinWaiting" class="status-msg info hidden">
+      Waiting for host to deal cards <span class="waiting-dots"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: GAME (battle arena)
+     ══════════════════════════════════════ -->
+<div class="screen" id="screen-game">
+  <!-- HUD -->
+  <div class="game-hud">
+    <div class="hud-round" id="hudRound">Round 1</div>
+    <div class="hud-players" id="hudPlayers"></div>
+    <button class="btn btn-ghost btn-sm" onclick="goToDashboard()" style="flex-shrink:0;margin-left:4px">✕</button>
+  </div>
+
+  <!-- Waiting message / stat chooser / arena -->
+  <div class="battle-arena" id="battleArena">
+    <div class="arena-message" id="arenaMessage">
+      <div class="arena-msg-title" id="arenaTitle">Waiting for round<span class="waiting-dots"></span></div>
+      <div class="arena-msg-sub" id="arenaSub"></div>
+    </div>
+    <div class="stat-chooser hidden" id="statChooser">
+      <div class="stat-chooser-label" id="statChooserLabel">You won last round — pick a stat to battle on</div>
+      <div class="stat-chooser-grid" id="statChooserGrid"></div>
+    </div>
+    <div class="combat-zone hidden" id="combatZone"></div>
+  </div>
+
+  <!-- Fan hand -->
+  <div class="fan-hand-zone" id="fanHandZone">
+    <div class="fan-toggle" id="fanToggle" onclick="toggleFan()">
+      <span>Your hand</span>
+      <span class="card-count" id="fanCount">0</span>
+      <span style="font-size:0.65rem;opacity:0.5" id="fanArrow">▲</span>
+    </div>
+    <div class="fan-container" id="fanContainer"></div>
+  </div>
+</div>
+<script>
+/* ════════════════════════════════════════════════════════════
+   BIOTOPS GAME ENGINE v3 — Hybrid Explore + P2P Multiplayer
+   ════════════════════════════════════════════════════════════ */
+
+const STATS     = ['Smart Structure','Toughness','Sustainability','Innovation','Adaptability','Real-World Impact'];
+const SKEYS     = ['smartStructure','toughness','sustainability','innovation','adaptability','realWorldImpact'];
+const STAT_SHORT= ['Smart','Tough','Sustain','Innovate','Adapt','Impact'];
+const CAT_COLORS= { Animals:'#E05A3A', Plants:'#3DB87A', Microbes:'#4A9EE8', Systems:'#E8B84B' };
+const CAT_ICONS = { Animals:'🐾', Plants:'🌿', Microbes:'🔬', Systems:'🧠' };
+
+/* ─── CARD DATABASE ───────────────────────────────────── */
+const CARDS = [
+  {id:'a1',name:'Abalone Shell',category:'Animals',emoji:'🐚',stats:{smartStructure:88,toughness:90,sustainability:68,innovation:78,adaptability:72,realWorldImpact:76},description:'Layered nacre 3,000× tougher than its mineral components.',statReasons:{smartStructure:'Brick-and-mortar nacre at nanoscale.',toughness:'Cracks deflect through layers.',sustainability:'Grown from seawater, ambient temperature.',innovation:'Inspiring next-gen armor and ceramics.',adaptability:'Protection principle transfers broadly.',realWorldImpact:'Aerospace, dental, architectural cladding.'},archExample:'Bio-inspired ceramic tiles for blast-resistant facades.',lesson:'Layered microstructures can make brittle materials extraordinarily tough.'},
+  {id:'a2',name:'Shark Skin',category:'Animals',emoji:'🦈',stats:{smartStructure:82,toughness:74,sustainability:70,innovation:88,adaptability:80,realWorldImpact:90},description:'Denticles reduce drag by 8% and prevent biofouling without chemicals.',statReasons:{smartStructure:'Micro-riblets precisely aligned with flow direction.',toughness:'Tough flexible scales resist abrasion.',sustainability:'Zero-chemical anti-fouling saves toxins.',innovation:'Directly inspired Speedo swimsuits and aircraft skins.',adaptability:'Works in both water and air flows.',realWorldImpact:'Olympic swimming, ship hulls, hospital surfaces.'},archExample:'Sharklet anti-microbial surface textures for hospitals.',lesson:'Surface microgeometry can control flow, friction and bacterial attachment.'},
+  {id:'a3',name:'Lotus Leaf',category:'Animals',emoji:'🌸',stats:{smartStructure:80,toughness:60,sustainability:90,innovation:85,adaptability:84,realWorldImpact:88},description:'Superhydrophobic micro-bumps make water bead and self-clean.',statReasons:{smartStructure:'Dual-scale roughness traps air below water droplets.',toughness:'Delicate but self-maintaining.',sustainability:'No energy or chemicals needed for cleaning.',innovation:'Birthed the entire superhydrophobic coatings industry.',adaptability:'Principle applies to any surface.',realWorldImpact:'Self-cleaning glass, textiles, solar panels.'},archExample:'Lotusan self-cleaning architectural paint coatings.',lesson:'Hierarchical surface texture creates self-cleaning through geometry alone.'},
+  {id:'a4',name:'Gecko Feet',category:'Animals',emoji:'🦎',stats:{smartStructure:90,toughness:70,sustainability:78,innovation:92,adaptability:86,realWorldImpact:80},description:'Millions of setae create dry adhesion via van der Waals forces.',statReasons:{smartStructure:'Hierarchical hair structure from micro to nanoscale.',toughness:'Reversible adhesion — no degradation.',sustainability:'No glue, no toxins, fully reversible.',innovation:'Completely new class of dry adhesives.',adaptability:'Works on almost any surface.',realWorldImpact:'Medical bandages, robots, space applications.'},archExample:'Geckskin dry adhesive panels for modular facades.',lesson:'Reversible adhesion through geometry, not chemistry.'},
+  {id:'a5',name:'Mussel Adhesive',category:'Animals',emoji:'🦪',stats:{smartStructure:84,toughness:80,sustainability:72,innovation:88,adaptability:82,realWorldImpact:78},description:'DOPA proteins bond to any wet surface — inspiration for surgical glues.',statReasons:{smartStructure:'Multi-protein byssus thread architecture.',toughness:'Holds in wave-battered rock surfaces.',sustainability:'Biodegradable proteins, ambient synthesis.',innovation:'Only known wet adhesive mechanism.',adaptability:'Bonds to metal, plastic, biological tissue.',realWorldImpact:'Surgical adhesives, underwater repairs, dental bonding.'},archExample:'Bio-inspired waterproof sealant for flooded construction.',lesson:'Chemical functionality + mechanical design creates universal wet adhesion.'},
+  {id:'a6',name:'Bone Structure',category:'Animals',emoji:'🦴',stats:{smartStructure:92,toughness:88,sustainability:80,innovation:82,adaptability:84,realWorldImpact:86},description:'Hierarchical trabeculae provide maximum strength at minimum mass.',statReasons:{smartStructure:'Gradient density lattice — dense outside, foam inside.',toughness:'Micro-cracks self-heal during remodelling.',sustainability:'Grown and maintained by body, zero manufacturing waste.',innovation:'Inspired entire lattice structure field in engineering.',adaptability:'Adapts density in response to load over time.',realWorldImpact:'Aerospace lattice, 3D-printed implants, lightweight chassis.'},archExample:'3D-printed bone-inspired lightweight concrete columns.',lesson:'Gradient density structures optimise strength-to-weight ratios.'},
+  {id:'a7',name:'Butterfly Wing',category:'Animals',emoji:'🦋',stats:{smartStructure:86,toughness:52,sustainability:74,innovation:90,adaptability:72,realWorldImpact:76},description:'Nanostructures produce iridescent colour without pigments.',statReasons:{smartStructure:'Photonic crystal lattice at nanoscale.',toughness:'Fragile but self-patterning.',sustainability:'No chemical pigments, zero fading.',innovation:'Structural colour is a new materials paradigm.',adaptability:'Principle scales from nano to architectural.',realWorldImpact:'Forgery-proof banknotes, structural pigment displays.'},archExample:'Structural colour facade panels that never need repainting.',lesson:'Colour from geometry beats chemical pigment in permanence and purity.'},
+  {id:'a8',name:'Mantis Shrimp Club',category:'Animals',emoji:'🦐',stats:{smartStructure:94,toughness:96,sustainability:64,innovation:88,adaptability:70,realWorldImpact:84},description:'Herringbone fiber layers absorb 70% of impact — strongest per weight known.',statReasons:{smartStructure:'Helicoidal fiber arrangement distributes stress omnidirectionally.',toughness:'Survives 50,000+ strikes without cracking.',sustainability:'Biologically synthesized, limited applications.',innovation:'Completely new impact geometry paradigm.',adaptability:'Principle works in any material system.',realWorldImpact:'Next-gen helmets, body armor, car panels.'},archExample:'Bio-inspired composite panels for blast-resistant walls.',lesson:'Rotating fiber orientation transforms brittle into impact-proof.'},
+  {id:'a9',name:'Spider Silk',category:'Animals',emoji:'🕷️',stats:{smartStructure:90,toughness:94,sustainability:76,innovation:92,adaptability:80,realWorldImpact:82},description:'Tougher than Kevlar by weight, five times stronger than steel.',statReasons:{smartStructure:'Beta-sheet crystalline regions in amorphous protein matrix.',toughness:'Absorbs energy through molecular unfolding.',sustainability:'Protein-based, biodegradable.',innovation:'Unlocked synthetic biology for structural proteins.',adaptability:'Multiple silk types for different functions.',realWorldImpact:'Biomedical sutures, bulletproof vests, parachute cords.'},archExample:'Structural tensile membranes for stadium roofs.',lesson:'Protein hierarchy at multiple scales achieves unmatched mechanical performance.'},
+  {id:'a10',name:'Octopus Skin',category:'Animals',emoji:'🐙',stats:{smartStructure:76,toughness:65,sustainability:68,innovation:86,adaptability:90,realWorldImpact:72},description:'Chromatophores change colour, texture, and pattern in milliseconds.',statReasons:{smartStructure:'Layered skin with independent cell control systems.',toughness:'Soft body — strength is in adaptability.',sustainability:'Low energy camouflage system.',innovation:'Programmable matter inspiration.',adaptability:'Highest adaptability in the animal kingdom.',realWorldImpact:'Adaptive displays, camouflage fabrics, soft robotics.'},archExample:'Adaptive facade panels that shift opacity and pattern in real-time.',lesson:'Decentralised control enables real-time multi-parameter adaptation.'},
+  {id:'p1',name:'Bamboo Stem',category:'Plants',emoji:'🎋',stats:{smartStructure:88,toughness:90,sustainability:96,innovation:82,adaptability:80,realWorldImpact:92},description:'Hollow graded-density tube grows a metre a day — stronger than steel by weight.',statReasons:{smartStructure:'Hollow culm with graded fiber density.',toughness:'Flexes 30° without breaking.',sustainability:'Ready in 3 years vs 30 for hardwood.',innovation:'Inspired hollow structural member design.',adaptability:'Grows in tropics to highlands.',realWorldImpact:'Green School Bali, scaffolding, composite panels.'},archExample:'Green School Bali — entire campus from bamboo.',lesson:'Hollow tubes with graded walls maximise bending resistance per kilogram.'},
+  {id:'p2',name:'Water Lily Pad',category:'Plants',emoji:'🪷',stats:{smartStructure:92,toughness:72,sustainability:82,innovation:80,adaptability:74,realWorldImpact:78},description:'Branching rib network spans metres with almost no material.',statReasons:{smartStructure:'Radial and circumferential ribs distribute load perfectly.',toughness:'Flexible but puncture-resistant.',sustainability:'Grown with solar energy and water.',innovation:'Inspired Crystal Palace and modern gridshells.',adaptability:'Scales from centimetres to building spans.',realWorldImpact:'Crystal Palace, gridshell roofs, membrane structures.'},archExample:'Crystal Palace 1851 — Paxton copied lily pad ribs directly.',lesson:'Branching networks distribute load far more efficiently than flat sheets.'},
+  {id:'p3',name:'Sunflower Pattern',category:'Plants',emoji:'🌻',stats:{smartStructure:84,toughness:60,sustainability:78,innovation:86,adaptability:70,realWorldImpact:80},description:'Fibonacci spiral packing achieves maximum seed density — 0% wasted space.',statReasons:{smartStructure:'Mathematical optimum packing in biological growth.',toughness:'Not structural — pure geometric efficiency.',sustainability:'Maximum output per unit of resource.',innovation:'Inspired solar panel arrays and acoustic panels.',adaptability:'Fibonacci pattern appears across all scales.',realWorldImpact:'CSP heliostat farms, acoustic tiles, antenna arrays.'},archExample:'Ivanpah Solar plant — heliostats arranged in Fibonacci spirals.',lesson:'Mathematical growth patterns achieve packing efficiencies no engineering can beat.'},
+  {id:'p4',name:'Cactus Spine',category:'Plants',emoji:'🌵',stats:{smartStructure:80,toughness:78,sustainability:88,innovation:84,adaptability:90,realWorldImpact:82},description:'Grooved spines harvest fog water directionally, collecting 1L per spine per night.',statReasons:{smartStructure:'Grooved surface guides water droplets via Laplace pressure.',toughness:'Rigid in desert extremes.',sustainability:'Zero energy water collection.',innovation:'Inspired fog nets and passive water harvesters.',adaptability:'Works in any arid climate.',realWorldImpact:'Warka Tower, fog catchers, Saharan water supply.'},archExample:'Warka Water Tower — fog harvesting structure for Ethiopia.',lesson:'Gradient surface geometry directs fluid flow without pumps or energy.'},
+  {id:'p5',name:'Mangrove Root',category:'Plants',emoji:'🌴',stats:{smartStructure:86,toughness:88,sustainability:92,innovation:80,adaptability:86,realWorldImpact:90},description:'Aerial prop roots anchor in tidal mud and oxygenate deep soil.',statReasons:{smartStructure:'Arching roots distribute wave and current forces.',toughness:'Survives hurricanes in salt water.',sustainability:'Creates habitat, sequesters carbon, stabilises shores.',innovation:'Inspired coastal flood infrastructure.',adaptability:'Thrives in salinity range no other tree survives.',realWorldImpact:'Coastal protection, Living Breakwaters NY, storm barriers.'},archExample:'Living Breakwaters — oyster and mangrove hybrid coastal defence.',lesson:'Structural redundancy with biological function achieves multi-benefit design.'},
+  {id:'p6',name:'Venus Flytrap',category:'Plants',emoji:'🪤',stats:{smartStructure:88,toughness:72,sustainability:76,innovation:90,adaptability:80,realWorldImpact:74},description:'Snap mechanism stores and releases elastic energy in <100 milliseconds.',statReasons:{smartStructure:'Bistable elastic shell with trigger-hair sensors.',toughness:'Resets thousands of times without fatigue.',sustainability:'Solar-powered mechanical trap.',innovation:'Bistable mechanisms inspired soft robotics.',adaptability:'Precision actuation in diverse conditions.',realWorldImpact:'Soft actuators, micro-grippers, deployable structures.'},archExample:'Elastic snap-through deployable satellite dishes.',lesson:'Bistable elastic shells store and release energy explosively.'},
+  {id:'p7',name:'Tree Root Network',category:'Plants',emoji:'🌳',stats:{smartStructure:86,toughness:82,sustainability:90,innovation:80,adaptability:86,realWorldImpact:88},description:'Root systems share nutrients and signals across entire forests.',statReasons:{smartStructure:'Fractal branching follows resource gradients.',toughness:'Anchors trees against 150km/h winds.',sustainability:'Self-repairing, carbon sequestering.',innovation:'Inspired underground utility networks.',adaptability:'Responds to soil chemistry changes.',realWorldImpact:'Urban tree networks, mycelium internet, distributed data.'},archExample:'Treepedia urban tree canopy networks for city cooling.',lesson:'Distributed networks are more resilient than centralised hierarchies.'},
+  {id:'p8',name:'Pineapple Skin',category:'Plants',emoji:'🍍',stats:{smartStructure:84,toughness:78,sustainability:86,innovation:80,adaptability:74,realWorldImpact:80},description:'Hexagonal scale pattern provides armour-like protection while minimising material.',statReasons:{smartStructure:'Interlocking hexagonal units with shared edges.',toughness:'Distributes point loads across multiple scales.',sustainability:'Pineapple leaf fibres are a textile waste byproduct.',innovation:'Piñatex leather alternative.',adaptability:'Pattern scales geometrically.',realWorldImpact:'Piñatex vegan leather, composite armour geometries.'},archExample:'Piñatex sustainable material replacing leather in furniture.',lesson:'Hexagonal packing achieves maximum area coverage with minimum perimeter.'},
+  {id:'p9',name:'Leaf Venation',category:'Plants',emoji:'🍃',stats:{smartStructure:90,toughness:68,sustainability:86,innovation:84,adaptability:80,realWorldImpact:82},description:'Hierarchical branching veins distribute fluid and resist tearing simultaneously.',statReasons:{smartStructure:'Optimal transport network mathematically proven.',toughness:'Veins contain crack propagation.',sustainability:'Self-grown, self-repaired, no energy in use.',innovation:'Inspired pipe networks and structural grids.',adaptability:'Pattern appears from micro to city scale.',realWorldImpact:'Building service routing, urban road networks, chip cooling.'},archExample:'Biomimetic HVAC routing in Foster+Partners offices.',lesson:'Hierarchical branching networks optimise both transport and structural integrity.'},
+  {id:'p10',name:'Pine Cone Scale',category:'Plants',emoji:'🌲',stats:{smartStructure:82,toughness:74,sustainability:84,innovation:86,adaptability:88,realWorldImpact:80},description:'Bi-layer scales open and close with humidity — zero energy actuation.',statReasons:{smartStructure:'Bilayer composite with different hygroscopic expansion rates.',toughness:'Cycles thousands of times without fatigue.',sustainability:'No electronics, no energy — pure material response.',innovation:'Inspired moisture-responsive facades and textiles.',adaptability:'Responds to ambient humidity autonomously.',realWorldImpact:'Moisture-responsive building skins, smart textiles.'},archExample:'Hygroscopic wooden facade tiles that open/close with rain.',lesson:'Differential material response can create programmable actuation without motors.'},
+  {id:'m1',name:'Diatom Shell',category:'Microbes',emoji:'🔬',stats:{smartStructure:94,toughness:82,sustainability:80,innovation:90,adaptability:70,realWorldImpact:84},description:'Silica glass shells with geodesic geometry achieve maximum strength with minimum material.',statReasons:{smartStructure:'Hierarchical porous architecture across 5 length scales.',toughness:'Glass stronger than concrete at this thickness.',sustainability:'Made from dissolved silica — the most abundant material.',innovation:'Inspired nano-porous filtration and lightweight structures.',adaptability:'Hundreds of thousands of species, any aquatic niche.',realWorldImpact:'Diatomite filtration, nanostructured drug delivery, aerospace panels.'},archExample:'Diatom-inspired 3D-printed concrete shell structures.',lesson:'Multi-scale porosity achieves structural efficiency impossible in homogeneous solids.'},
+  {id:'m2',name:'Slime Mould',category:'Microbes',emoji:'🟡',stats:{smartStructure:80,toughness:60,sustainability:72,innovation:96,adaptability:92,realWorldImpact:86},description:'Physarum polycephalum optimises transport networks matching Tokyo rail in 26 hours.',statReasons:{smartStructure:'Dynamic tube reinforcement follows flow rate.',toughness:'Survives desiccation and reforming.',sustainability:'Dissolves and regrows — zero waste.',innovation:'Created entirely new field of biological computing.',adaptability:'Solves mazes, finds exits, routes around obstacles.',realWorldImpact:'Algorithm for optimal highway networks, internet routing.'},archExample:'Slime mould algorithm used to redesign motorway networks.',lesson:'Decentralised parallel processing solves global optimisation without central control.'},
+  {id:'m3',name:'Mycelium Network',category:'Microbes',emoji:'🍄',stats:{smartStructure:80,toughness:72,sustainability:96,innovation:90,adaptability:88,realWorldImpact:88},description:'Fungal networks grow into building materials, stronger than concrete, fully compostable.',statReasons:{smartStructure:'Self-organising 3D fibre composite.',toughness:'Compressive strength matching lightweight concrete.',sustainability:'Grows on agricultural waste, composts in 90 days.',innovation:'Entirely new class of grown material.',adaptability:'Grows in any shape, any humidity.',realWorldImpact:'Growing Pavilion Eindhoven, packaging replacing polystyrene.'},archExample:'Growing Pavilion — mycelium structure grown in 5 weeks.',lesson:'Living materials can be grown into structural forms with zero industrial energy.'},
+  {id:'m4',name:'Tardigrade',category:'Microbes',emoji:'🐻',stats:{smartStructure:72,toughness:96,sustainability:70,innovation:88,adaptability:98,realWorldImpact:80},description:'Cryptobiosis state survives -272°C, 6000 atm pressure, radiation, vacuum.',statReasons:{smartStructure:'Damage suppression protein (Dsup) shields DNA.',toughness:'Survives conditions lethal to all other animals.',sustainability:'Zero metabolic needs in tun state.',innovation:'Dsup protein inspiring radiation-resistant crops.',adaptability:'Most adaptable animal on Earth.',realWorldImpact:'Space biology, DNA protection, drought-resistant crops.'},archExample:'Tardigrade protein coatings for long-term material preservation.',lesson:'Protective protein packaging can suspend biology against extreme environments.'},
+  {id:'m5',name:'Bacillus Subtilis',category:'Microbes',emoji:'🦠',stats:{smartStructure:72,toughness:80,sustainability:88,innovation:86,adaptability:86,realWorldImpact:84},description:'Spore-forming bacteria heal concrete cracks by precipitating calcium carbonate.',statReasons:{smartStructure:'Calcium carbonate fills cracks from inside.',toughness:'Restores 90% of original compressive strength.',sustainability:'No human intervention needed for repair.',innovation:'Self-healing concrete — completely new infrastructure paradigm.',adaptability:'Works in concrete, mortar, stone.',realWorldImpact:'TU Delft bioconcrete tested in real buildings.'},archExample:'Bioconcrete in Roosendaal — self-healing parking structures.',lesson:'Embedding biology into materials enables autonomous self-repair.'},
+  {id:'m6',name:'Bioluminescent Algae',category:'Microbes',emoji:'✨',stats:{smartStructure:68,toughness:58,sustainability:86,innovation:90,adaptability:78,realWorldImpact:74},description:'Dinoflagellates produce cold light from luciferin — zero heat, 100% efficiency.',statReasons:{smartStructure:'Molecular-scale photon production mechanism.',toughness:'Single-celled but ocean-resilient.',sustainability:'Zero waste light — no heat loss.',innovation:'Cold light inspired by protein-based lighting research.',adaptability:'Blooms in any ocean temperature.',realWorldImpact:'Bioluminescent bio-reactors for algae building facades.'},archExample:'Algae Haus — photobioreactor facade with living microalgae.',lesson:'Biological light production achieves 100% efficiency through chemistry not heat.'},
+  {id:'m7',name:'Extremophile Archaea',category:'Microbes',emoji:'🌋',stats:{smartStructure:74,toughness:92,sustainability:80,innovation:88,adaptability:96,realWorldImpact:78},description:'Thrive in 120°C, pH 0, anoxic volcanic vents — extremes of every parameter.',statReasons:{smartStructure:'Membrane lipids maintain fluidity at extreme temperatures.',toughness:'Survives conditions destroying all other life.',sustainability:'Uses inorganic chemistry as energy source.',innovation:'Extremozymes revolutionised PCR and biotech.',adaptability:'Colonise any extreme environment.',realWorldImpact:'PCR polymerase from Thermus aquaticus runs all DNA tests.'},archExample:'Extremozyme-coated building materials for desert/Arctic conditions.',lesson:'Life chemistry can be tuned for any environmental extreme.'},
+  {id:'m8',name:'E. Coli Motor',category:'Microbes',emoji:'⚙️',stats:{smartStructure:92,toughness:76,sustainability:74,innovation:94,adaptability:80,realWorldImpact:80},description:'Molecular rotary motor runs at 100,000 RPM from proton gradient — atom-scale engineering.',statReasons:{smartStructure:'Protein components self-assemble with nanometre precision.',toughness:'Survives billions of rotations.',sustainability:'Powered by existing proton gradient — no added fuel.',innovation:'Most efficient rotary motor known, inspiring nano-machines.',adaptability:'Multiple variants for different functions.',realWorldImpact:'Nano-motor drug delivery, molecular machines, ATP synthesis.'},archExample:'Nano-motor concepts for micro-scale building climate systems.',lesson:'Self-assembling molecular machines achieve efficiency impossible in macroscale engineering.'},
+  {id:'m9',name:'Spidroins Protein',category:'Microbes',emoji:'🕸️',stats:{smartStructure:88,toughness:90,sustainability:82,innovation:88,adaptability:80,realWorldImpact:78},description:'Recombinant spider silk proteins produced by microbes — scalable superfibre.',statReasons:{smartStructure:'Beta-sheet crystalline nanodomains in amorphous matrix.',toughness:'Comparable to natural spider silk.',sustainability:'Fermentation from sugar — no spiders needed.',innovation:'Proved biology can produce structural materials at scale.',adaptability:'Can be spun, cast, or 3D-printed.',realWorldImpact:'Bolt Threads, Spiber — replacing nylon in outdoor gear.'},archExample:'Microsilk mycelium-spidersilk composite facade panels.',lesson:'Biotechnology enables industrial production of nature\'s best structural proteins.'},
+  {id:'m10',name:'Biofilm Intelligence',category:'Microbes',emoji:'🧫',stats:{smartStructure:78,toughness:82,sustainability:80,innovation:92,adaptability:90,realWorldImpact:76},description:'Quorum sensing allows 10^9 bacteria to act as one coordinated organism.',statReasons:{smartStructure:'Chemical signalling creates population-level decision-making.',toughness:'Biofilm matrix resists antibiotics 1000× better than single cells.',sustainability:'Self-regulating, self-maintaining collective.',innovation:'Inspired distributed sensor and computing architectures.',adaptability:'Coordinates behaviour across environments.',realWorldImpact:'Distributed environmental sensors, swarm robotics.'},archExample:'Biofilm-inspired distributed sensor networks for smart buildings.',lesson:'Chemical communication enables collective intelligence without centralised control.'},
+  {id:'s1',name:'Forest Ecosystem',category:'Systems',emoji:'🌲',stats:{smartStructure:84,toughness:88,sustainability:96,innovation:80,adaptability:90,realWorldImpact:92},description:'3 billion trees, 8 million species — 400 years of self-organising complexity.',statReasons:{smartStructure:'Canopy layers create micro-climates and energy cascades.',toughness:'Survived 5 mass extinctions.',sustainability:'Net carbon sink, water regulator, 80% biodiversity support.',innovation:'Inspired vertical forest architecture.',adaptability:'Colonises every climate from equator to treeline.',realWorldImpact:'Bosco Verticale, biophilic design movement, rewilding.'},archExample:'Bosco Verticale — vertical forest integrated with apartments.',lesson:'Diversity and interconnection create resilience that monocultures cannot match.'},
+  {id:'s2',name:'Ant Colony',category:'Systems',emoji:'🐜',stats:{smartStructure:86,toughness:80,sustainability:88,innovation:88,adaptability:84,realWorldImpact:86},description:'50 million ants build climate-controlled cities using stigmergy — no blueprints.',statReasons:{smartStructure:'Nest maintains 30°C with passive ventilation in 45°C heat.',toughness:'Colony survives flood, drought, predator.',sustainability:'Entire colony decomposes — zero net waste.',innovation:'Ant Colony Optimisation algorithms solve logistics.',adaptability:'350 million years of continuous operation.',realWorldImpact:'ACO algorithms run Fedex routing, internet packet routing.'},archExample:'Eastgate Centre Zimbabwe — termite mound passive cooling.',lesson:'Stigmergy — indirect communication through environment — creates complex structures from simple rules.'},
+  {id:'s3',name:'Coral Reef',category:'Systems',emoji:'🪸',stats:{smartStructure:88,toughness:80,sustainability:92,innovation:82,adaptability:82,realWorldImpact:90},description:'1% ocean area, 25% of all marine species — highest biodiversity system known.',statReasons:{smartStructure:'Calcium carbonate skeleton building at scale.',toughness:'Survived all five mass extinctions in some form.',sustainability:'Net calcium carbonate builder — creates land over millennia.',innovation:'Inspired modular habitat system design.',adaptability:'450 million years of evolutionary optimisation.',realWorldImpact:'Biorock coral restoration, artificial reef tourism, marine architecture.'},archExample:'Biorock electrolytic coral reef restoration structures.',lesson:'Mutualism — species benefiting each other — creates systems more productive than any monoculture.'},
+  {id:'s4',name:'Termite Mound',category:'Systems',emoji:'🏔️',stats:{smartStructure:90,toughness:88,sustainability:90,innovation:86,adaptability:80,realWorldImpact:88},description:'Maintains 30°C interior in 45°C Saharan heat with passive flue chimneys.',statReasons:{smartStructure:'Network of flues, galleries, and basal tunnels creates convection loops.',toughness:'Concrete-hard mud walls, rebuilt after floods.',sustainability:'Zero energy climate control.',innovation:'Directly inspired Eastgate Centre, CH2 Building.',adaptability:'Species across 3 continents in vastly different climates.',realWorldImpact:'Eastgate Centre, Council House 2 Melbourne, passive buildings.'},archExample:'Eastgate Centre Harare — termite mound passive cooling system.',lesson:'Convection networks driven by temperature differentials can eliminate mechanical cooling.'},
+  {id:'s5',name:'River Delta',category:'Systems',emoji:'🌊',stats:{smartStructure:86,toughness:84,sustainability:94,innovation:80,adaptability:88,realWorldImpact:86},description:'Branching distributary channels self-optimise sediment transport and flood management.',statReasons:{smartStructure:'Fractal channel networks self-organise by water energy.',toughness:'Rebuilds after each flood cycle.',sustainability:'Creates and maintains fertile land over millennia.',innovation:'Inspired flood management and urban drainage design.',adaptability:'Responds dynamically to flow and sediment load.',realWorldImpact:'Living with Water Rotterdam, Room for the River Netherlands.'},archExample:'Room for the River — Dutch flood policy modelled on delta dynamics.',lesson:'Allowing controlled branching prevents catastrophic overflow better than hard barriers.'},
+  {id:'s6',name:'Immune System',category:'Systems',emoji:'🛡️',stats:{smartStructure:88,toughness:86,sustainability:84,innovation:90,adaptability:94,realWorldImpact:84},description:'Three-layer adaptive defence system recognises and destroys billions of unique threats.',statReasons:{smartStructure:'Layered architecture: physical, innate, adaptive layers.',toughness:'Recovers from near-total destruction.',sustainability:'Self-powered by metabolism.',innovation:'Inspired artificial immune systems for cybersecurity.',adaptability:'Generates response to never-before-seen pathogens.',realWorldImpact:'Vaccine design, cybersecurity AIS, anomaly detection.'},archExample:'AIS-based building security systems detecting novel intrusions.',lesson:'Adaptive learning systems outperform rule-based ones against novel threats.'},
+  {id:'s7',name:'Neural Network',category:'Systems',emoji:'🧠',stats:{smartStructure:90,toughness:80,sustainability:78,innovation:94,adaptability:90,realWorldImpact:92},description:'86 billion neurons, 100 trillion synapses — 20 watts, more powerful than any computer.',statReasons:{smartStructure:'Parallel distributed processing in layered architecture.',toughness:'Redundant pathways survive significant damage.',sustainability:'20 watts for full cognitive function.',innovation:'Directly inspired AI neural network revolution.',adaptability:'Rewires itself throughout lifetime.',realWorldImpact:'Deep learning, computer vision, autonomous vehicles.'},archExample:'Neural network AI systems managing smart building energy grids.',lesson:'Parallel distributed computation with adaptive weights outperforms sequential logic.'},
+  {id:'s8',name:'Migratory Swarm',category:'Systems',emoji:'🐦',stats:{smartStructure:80,toughness:76,sustainability:82,innovation:88,adaptability:88,realWorldImpact:80},description:'Murmuration of 1 million starlings operates as one fluid organism via 7-neighbour rule.',statReasons:{smartStructure:'Each bird tracks 7 nearest neighbours, creating emergent cohesion.',toughness:'Swarm deflects predators, reconstitutes instantly.',sustainability:'Collective predator avoidance saves individuals.',innovation:'Reynolds rules inspired swarm robotics and crowd simulation.',adaptability:'Shape-shifts around obstacles instantaneously.',realWorldImpact:'Swarm drones, crowd simulation, evacuation planning.'},archExample:'Swarm robot construction systems for parametric structures.',lesson:'Simple local rules create complex global behaviour — emergence is design.'},
+  {id:'s9',name:'Nutrient Cycle',category:'Systems',emoji:'♻️',stats:{smartStructure:82,toughness:84,sustainability:98,innovation:76,adaptability:84,realWorldImpact:86},description:'In mature ecosystems there is no waste — every output is another\'s input.',statReasons:{smartStructure:'Cyclical design — outputs become inputs.',toughness:'Persisted for billions of years.',sustainability:'The definition of zero-waste.',innovation:'Fundamental circular economy concept.',adaptability:'Functions across all biomes.',realWorldImpact:'Circular economy, cradle-to-cradle, industrial ecology.'},archExample:'Kalundborg Symbiosis — industrial ecosystem of waste-sharing factories.',lesson:'In mature systems there is no waste — every output is input somewhere.'},
+  {id:'s10',name:'Succession Ecology',category:'Systems',emoji:'🔄',stats:{smartStructure:76,toughness:80,sustainability:86,innovation:74,adaptability:80,realWorldImpact:78},description:'Ecosystems build complexity over time — pioneers prepare for later arrivals.',statReasons:{smartStructure:'Each stage builds conditions for the next.',toughness:'Ecosystems recover through succession.',sustainability:'Self-building, increasing diversity over time.',innovation:'Inspiring phased construction approaches.',adaptability:'Adapts to local conditions.',realWorldImpact:'Brownfield remediation, phased development, rewilding.'},archExample:'Phased building designs evolving over decades.',lesson:'Design in phases where each stage improves conditions for the next.'}
+];
+
+/* ═══════════════════════════════════════════════════════════
+   ART ENGINE — unique per-card generative visuals
+   ═══════════════════════════════════════════════════════════ */
+function mulberry32(a) {
+  return () => { a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+}
+function hashStr(s) { let h=0; for(let i=0;i<s.length;i++) h=((h<<5)-h+s.charCodeAt(i))|0; return Math.abs(h); }
+
+function drawCardArt(canvas, card, small=false) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const seed = hashStr(card.id + card.name + card.category);
+  const rand = mulberry32(seed);
+  ctx.clearRect(0,0,W,H);
+
+  const PALS = {
+    Animals: { lo:'#3D1A1A', hi:'#6B2E2E', c:['#E05A3A','#C43B1C','#FF7A5A','#D44030','#FF9070','#8B2018','#E86840','#C05035'] },
+    Plants:  { lo:'#0A2010', hi:'#1A4020', c:['#3DB87A','#1A9058','#5CD490','#2EA060','#4EC880','#0F6038','#35C070','#28A050'] },
+    Microbes:{ lo:'#0A1830', hi:'#102040', c:['#4A9EE8','#2370C0','#6AB4F8','#3A88D0','#5AA4E4','#1A5090','#4090D8','#3080C8'] },
+    Systems: { lo:'#2A1A00', hi:'#483200', c:['#E8B84B','#C8921E','#F8D060','#D8A030','#EEC040','#A87010','#D8A830','#C09020'] }
+  };
+  const pal = PALS[card.category]||PALS.Animals;
+  const pick = () => pal.c[Math.floor(rand()*pal.c.length)];
+
+  // dark background with radial glow
+  const gx=0.2+rand()*0.6, gy=0.2+rand()*0.6;
+  const grd = ctx.createRadialGradient(W*gx,H*gy,0, W*gx,H*gy,Math.max(W,H)*0.9);
+  grd.addColorStop(0, pal.hi); grd.addColorStop(1, pal.lo);
+  ctx.fillStyle=grd; ctx.fillRect(0,0,W,H);
+
+  const topStat = SKEYS.reduce((b,k)=>card.stats[k]>card.stats[b]?k:b, SKEYS[0]);
+  const totalScore = SKEYS.reduce((s,k)=>s+card.stats[k],0);
+  const variety = totalScore/6/100;
+
+  if (card.category==='Animals'||topStat==='toughness'||topStat==='adaptability') {
+    for (let i=0; i<(small?16:40); i++) {
+      const x=rand()*W, y=rand()*H, r=(small?3:5)+rand()*(small?18:45)*(0.5+variety);
+      ctx.save(); ctx.translate(x,y); ctx.scale(1+(rand()-0.5)*0.35,1+(rand()-0.5)*0.35);
+      ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.restore();
+      ctx.fillStyle=pick()+Math.round((0.12+rand()*0.28)*255).toString(16).padStart(2,'0'); ctx.fill();
+      if(rand()>0.5){ctx.strokeStyle=pick()+'44';ctx.lineWidth=0.5+rand()*1.5;ctx.stroke();}
+    }
+    ctx.lineWidth=0.5;
+    for(let i=0;i<Math.round(card.stats.smartStructure/14);i++){
+      ctx.beginPath(); ctx.moveTo(rand()*W,rand()*H);
+      ctx.bezierCurveTo(rand()*W,rand()*H,rand()*W,rand()*H,rand()*W,rand()*H);
+      ctx.strokeStyle=pal.c[0]+'30'; ctx.stroke();
+    }
+    for(let i=0;i<(small?20:Math.round(card.stats.innovation/2.5));i++){
+      ctx.beginPath(); ctx.arc(rand()*W,rand()*H,1+rand()*(small?2:4),0,Math.PI*2);
+      ctx.fillStyle=pick()+'CC'; ctx.fill();
+    }
+  } else if (card.category==='Plants'||topStat==='sustainability'||topStat==='smartStructure') {
+    function branch(x,y,angle,len,depth,col){
+      if(depth<=0||len<1.5) return;
+      const nx=x+Math.cos(angle)*len,ny=y+Math.sin(angle)*len;
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(nx,ny);
+      ctx.strokeStyle=col+Math.round((0.45+depth*0.08)*255).toString(16).padStart(2,'0');
+      ctx.lineWidth=Math.max(0.4,depth*(small?0.45:1.0)); ctx.stroke();
+      const sp=0.22+rand()*0.4, lean=(rand()-0.5)*0.15;
+      branch(nx,ny,angle-sp+lean,len*(0.62+rand()*0.12),depth-1,pick());
+      branch(nx,ny,angle+sp+lean,len*(0.62+rand()*0.12),depth-1,pick());
+    }
+    const tc=small?2:3+Math.floor(card.stats.realWorldImpact/32);
+    const md=small?5:6+Math.floor(card.stats.innovation/26);
+    const bl=(small?14:26)+card.stats.sustainability/11;
+    for(let t=0;t<tc;t++) branch(W*(0.15+rand()*0.7),H*0.99,-Math.PI/2+(rand()-0.5)*0.5,bl+rand()*18,md,pick());
+    for(let i=0;i<(small?50:Math.round(card.stats.sustainability*2.2));i++){
+      ctx.beginPath(); ctx.arc(rand()*W,rand()*H*0.88,1+rand()*(small?2.5:5),0,Math.PI*2);
+      ctx.fillStyle=pick()+Math.round((0.15+rand()*0.35)*255).toString(16).padStart(2,'0'); ctx.fill();
+    }
+  } else if (card.category==='Microbes'||topStat==='innovation') {
+    for(let i=0;i<(small?4:7+Math.floor(card.stats.adaptability/17));i++){
+      const cx=rand()*W*1.1-W*0.05, cy=rand()*H*1.1-H*0.05;
+      const r=(small?12:26)+rand()*(small?34:74)*(0.5+variety*0.6);
+      const sides=4+Math.floor(rand()*(card.stats.innovation/20));
+      ctx.beginPath();
+      for(let j=0;j<=sides;j++){const a=(Math.PI*2*j)/sides+rand()*0.1; const jt=1+(rand()-0.5)*0.12; j===0?ctx.moveTo(cx+r*jt*Math.cos(a),cy+r*jt*Math.sin(a)):ctx.lineTo(cx+r*jt*Math.cos(a),cy+r*jt*Math.sin(a));}
+      ctx.closePath(); ctx.fillStyle=pick()+'18'; ctx.fill(); ctx.strokeStyle=pick()+'AA'; ctx.lineWidth=0.8+rand()*1.2; ctx.stroke();
+      for(let j=0;j<sides;j++) for(let k=j+2;k<sides;k++){
+        ctx.beginPath(); ctx.moveTo(cx+r*Math.cos((Math.PI*2*j)/sides),cy+r*Math.sin((Math.PI*2*j)/sides));
+        ctx.lineTo(cx+r*Math.cos((Math.PI*2*k)/sides),cy+r*Math.sin((Math.PI*2*k)/sides));
+        ctx.strokeStyle=pick()+'25'; ctx.lineWidth=0.4; ctx.stroke();
+      }
+    }
+    for(let i=0;i<(small?40:Math.round(card.stats.toughness*1.8));i++){ctx.beginPath();ctx.arc(rand()*W,rand()*H,0.8+rand()*(small?2.5:3.5),0,Math.PI*2);ctx.fillStyle=pick()+'88';ctx.fill();}
+  } else {
+    const nc=small?12:20+Math.floor(card.stats.adaptability/7);
+    const nodes=Array.from({length:nc},()=>({x:rand()*W,y:rand()*H,r:2+rand()*(small?6:11)*(0.4+variety*0.7)}));
+    const md2=(small?65:105)+card.stats.realWorldImpact*0.28;
+    for(let a=0;a<nodes.length;a++) for(let b=a+1;b<nodes.length;b++){
+      const d=Math.hypot(nodes[a].x-nodes[b].x,nodes[a].y-nodes[b].y);
+      if(d<md2){ctx.beginPath();ctx.moveTo(nodes[a].x,nodes[a].y);ctx.lineTo(nodes[b].x,nodes[b].y);ctx.strokeStyle=pick()+Math.round(7+18*(1-d/md2)).toString(16).padStart(2,'0');ctx.lineWidth=0.5+rand()*0.8;ctx.stroke();}
+    }
+    nodes.slice(0,Math.floor(card.stats.sustainability/22)).forEach(n=>{for(let r=5;r<(small?28:52);r+=7){ctx.beginPath();ctx.arc(n.x,n.y,r,0,Math.PI*2);ctx.strokeStyle=pick()+'18';ctx.lineWidth=0.4;ctx.stroke();}});
+    nodes.forEach(n=>{ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fillStyle=pick()+'BB';ctx.fill();ctx.strokeStyle=pick()+'CC';ctx.lineWidth=1;ctx.stroke();});
+  }
+  // vignette
+  const vig=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.25,W/2,H/2,Math.max(W,H)*0.72);
+  vig.addColorStop(0,'rgba(0,0,0,0)'); vig.addColorStop(1,'rgba(0,0,0,0.45)');
+  ctx.fillStyle=vig; ctx.fillRect(0,0,W,H);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DASHBOARD — animated floating card previews
+   ═══════════════════════════════════════════════════════════ */
+function initDashboard() {
+  const wrap = document.getElementById('dashBgCards');
+  if(!wrap) return;
+  wrap.innerHTML = '';
+  const picks = CARDS.filter((_,i)=>i%4===0).slice(0,8);
+  picks.forEach((card) => {
+    const div = document.createElement('div');
+    div.className = 'dash-bg-card';
+    const size = 80 + Math.random()*60;
+    const left = 3 + Math.random()*88;
+    const top  = 3 + Math.random()*88;
+    const rot  = (Math.random()-0.5)*20;
+    const delay= Math.random()*7;
+    const dur  = 9 + Math.random()*8;
+    div.style.cssText = `width:${size}px;height:${size*1.35}px;left:${left}%;top:${top}%;--fr:${rot}deg;--fd:${dur}s;--fdelay:${delay}s`;
+    const cv = document.createElement('canvas');
+    cv.width = 160; cv.height = 200;
+    div.appendChild(cv);
+    wrap.appendChild(div);
+    requestAnimationFrame(()=>drawCardArt(cv, card, true));
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   EXPLORE MODE
+   ═══════════════════════════════════════════════════════════ */
+let exploreFilter = 'all';
+let exploreObserver;
+
+function initExplore() {
+  renderCardGrid(CARDS);
+  document.querySelectorAll('.filter-btn').forEach(b => b.addEventListener('click', () => {
+    exploreFilter = b.dataset.filter;
+    document.querySelectorAll('.filter-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    let filtered = CARDS;
+    if(exploreFilter==='top-sustain') filtered=[...CARDS].sort((a,b)=>b.stats.sustainability-a.stats.sustainability).slice(0,15);
+    else if(exploreFilter==='top-innovate') filtered=[...CARDS].sort((a,b)=>b.stats.innovation-a.stats.innovation).slice(0,15);
+    else if(exploreFilter!=='all') filtered=CARDS.filter(c=>c.category===exploreFilter);
+    document.getElementById('exploreCount').textContent=`${filtered.length} cards`;
+    renderCardGrid(filtered);
+  }));
+
+  if(!exploreObserver) {
+    exploreObserver = new IntersectionObserver(entries=>{
+      entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
+    }, {threshold:0.1});
+  }
+}
+
+function renderCardGrid(cards) {
+  const grid = document.getElementById('cardGrid');
+  grid.innerHTML = cards.map(c => `
+    <div class="bio-card" data-cat="${c.category}" data-id="${c.id}" onclick="openModal('${c.id}')">
+      <div class="bio-art">
+        <canvas data-card-art="${c.id}" width="520" height="260"></canvas>
+        <div class="bio-art-fade"></div>
+        <div class="bio-emoji">${c.emoji}</div>
+        <div class="bio-cat-badge" style="background:${CAT_COLORS[c.category]}CC;color:rgba(0,0,0,0.85)">${c.category}</div>
+      </div>
+      <div class="bio-body">
+        <div class="bio-name">${c.name}</div>
+        <div class="bio-desc">${c.description}</div>
+        <div class="bio-stats">${SKEYS.map((k,i)=>`
+          <div class="stat-row">
+            <span class="stat-lbl">${STAT_SHORT[i]}</span>
+            <div class="stat-track"><div class="stat-fill" style="--w:${c.stats[k]}%;background:${CAT_COLORS[c.category]}"></div></div>
+            <span class="stat-num">${c.stats[k]}</span>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('exploreCount').textContent = `${cards.length} cards`;
+  requestAnimationFrame(()=>{
+    cards.forEach(c=>{
+      const cv=document.querySelector(`canvas[data-card-art="${c.id}"]`);
+      if(cv) drawCardArt(cv, c, false);
+    });
+    if(exploreObserver){
+      document.querySelectorAll('.bio-card').forEach(el=>exploreObserver.observe(el));
+    }
+  });
+}
+
+function openModal(id) {
+  const c = CARDS.find(x=>x.id===id);
+  if(!c) return;
+  const col = CAT_COLORS[c.category];
+  document.getElementById('modalEmoji').textContent = c.emoji;
+  document.getElementById('modalCat').textContent = c.category;
+  document.getElementById('modalCat').style.background = col;
+  document.getElementById('modalBody').innerHTML = `
+    <div class="modal-name">${c.name}</div>
+    <div class="modal-desc">${c.description}</div>
+    <div class="modal-stats-grid">${SKEYS.map((k,i)=>`
+      <div class="modal-stat-card">
+        <div class="modal-stat-name">${STATS[i]}</div>
+        <div class="modal-stat-val" style="color:${col}">${c.stats[k]}</div>
+        <div class="modal-stat-reason">${c.statReasons[k]}</div>
+      </div>`).join('')}
+    </div>
+    <div class="modal-lesson">
+      <div class="modal-lesson-label">Design Lesson</div>
+      <div class="modal-lesson-text">${c.lesson}</div>
+    </div>
+    <div class="modal-arch"><strong>Architecture example:</strong> ${c.archExample}</div>
+  `;
+  document.getElementById('cardModal').classList.add('open');
+  setTimeout(()=>{
+    const cv = document.getElementById('modalCanvas');
+    cv.width=680; cv.height=200;
+    drawCardArt(cv, c, false);
+  },30);
+}
+
+function closeModal() {
+  document.getElementById('cardModal').classList.remove('open');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   NAVIGATION
+   ═══════════════════════════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function goToDashboard() {
+  // Clean up P2P if active
+  if(peer && !peer.destroyed) { try{peer.destroy();}catch(e){} }
+  peer = null; connections = {}; G = null; fanOpen = false;
+  const fhz = document.getElementById('fanHandZone');
+  if(fhz) fhz.classList.remove('open');
+  document.getElementById('battleResultOverlay').classList.remove('show');
+  document.getElementById('gameOverOverlay').classList.remove('show');
+  showScreen('screen-dashboard');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   P2P MULTIPLAYER ENGINE — PeerJS
+   ═══════════════════════════════════════════════════════════ */
+let peer = null;
+let connections = {};      // peerId → connection (host side)
+let hostConn = null;       // connection to host (client side)
+let myName = '';
+let myPeerId = '';
+let isHost = false;
+let roomId = '';
+
+// Game state
+let G = null;
+/*  G = {
+  players: [{id, name, cardCount}],
+  myHand: [card, ...],      // my actual cards
+  round: number,
+  chooserName: string,      // who picks the stat
+  chooserIsMe: bool,
+  phase: 'waiting' | 'choosing' | 'revealing' | 'result',
+  chosenStat: null | statKey
+} */
+
+function getPlayerName() {
+  const n = document.getElementById('playerNameInput').value.trim();
+  if(!n) { alert('Please enter your name first!'); return null; }
+  return n.slice(0,12);
+}
+
+function goHost() {
+  const name = getPlayerName(); if(!name) return;
+  myName = name; isHost = true;
+  showScreen('screen-host-lobby');
+  initPeer('host');
+}
+
+function goJoin() {
+  const name = getPlayerName(); if(!name) return;
+  myName = name; isHost = false;
+  showScreen('screen-join-lobby');
+  initPeer('join');
+}
+
+function initPeer(role) {
+  if(peer && !peer.destroyed) peer.destroy();
+
+  // Generate short room-style ID for host
+  const customId = role==='host' ? 'BT' + Math.random().toString(36).substr(2,4).toUpperCase() : undefined;
+
+  peer = new Peer(customId, {
+    host: '0.peerjs.com', port: 443, path: '/', secure: true,
+    config: { iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' }
+    ]}
+  });
+
+  peer.on('open', id => {
+    myPeerId = id;
+    if(role==='host') {
+      roomId = id;
+      document.getElementById('hostRoomId').textContent = id;
+      setStatus('hostStatus', `Room open. Share code <strong>${id}</strong> with classmates.`, 'success');
+      hostUpdatePlayerList();
+    }
+  });
+
+  peer.on('connection', conn => {
+    if(!isHost) return;
+    conn.on('open', ()=>{
+      connections[conn.peer] = conn;
+      conn.metadata = conn.metadata || {};
+      setupHostConnHandlers(conn);
+      updateDealBtn();
+    });
+    conn.on('error', e => console.warn('conn error', e));
+  });
+
+  peer.on('error', e => {
+    const msg = e.type==='peer-unavailable' ? 'Room not found. Check the code.' : 'Connection error: '+e.message;
+    setStatus(isHost?'hostStatus':'joinStatus', msg, 'error');
+  });
+}
+
+function setupHostConnHandlers(conn) {
+  conn.on('data', msg => {
+    if(msg.type==='JOIN_INFO') {
+      conn.playerName = msg.name;
+      hostUpdatePlayerList();
+      updateDealBtn();
+      // Send them current player list
+      broadcast({type:'PLAYER_LIST', players: buildPlayerList()});
+    }
+    if(msg.type==='PLAYED_CARD' && G) {
+      G.plays = G.plays || {};
+      G.plays[conn.peer] = msg.card;
+      checkAllPlayed();
+    }
+  });
+  conn.on('close', ()=>{
+    delete connections[conn.peer];
+    hostUpdatePlayerList();
+    updateDealBtn();
+    broadcast({type:'PLAYER_LIST', players: buildPlayerList()});
+  });
+}
+
+function buildPlayerList() {
+  const list = [{id: myPeerId, name: myName, isHost: true}];
+  Object.entries(connections).forEach(([pid, c])=>{
+    list.push({id: pid, name: c.playerName||'Guest', isHost: false});
+  });
+  return list;
+}
+
+function broadcast(msg) {
+  Object.values(connections).forEach(c=>{ try{c.send(msg);}catch(e){} });
+}
+
+function hostUpdatePlayerList() {
+  const players = buildPlayerList();
+  document.getElementById('playerCountBadge').textContent = players.length;
+  document.getElementById('hostPlayerList').innerHTML = players.map(p=>`
+    <div class="player-item">
+      <div class="player-dot ${p.isHost?'host':''}"></div>
+      <span>${p.name}</span>
+      ${p.isHost?'<span style="font-size:0.6rem;color:var(--systems);margin-left:4px">HOST</span>':''}
+    </div>`).join('');
+}
+
+function updateDealBtn() {
+  const count = Object.keys(connections).length + 1;
+  const btn = document.getElementById('dealBtn');
+  btn.disabled = count < 2;
+  btn.textContent = count < 2 ? '🃏 Deal cards & start game (need 2+ players)' : `🃏 Deal cards to ${count} players & start!`;
+}
+
+function copyRoomId() {
+  navigator.clipboard.writeText(roomId).then(()=>{
+    const btn = document.querySelector('.room-id-copy');
+    btn.textContent = 'Copied!';
+    setTimeout(()=>btn.textContent='Copy', 1500);
+  });
+}
+
+function joinRoom() {
+  const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+  if(!code || code.length < 2) { setStatus('joinStatus','Enter a valid room code.','error'); return; }
+
+  setStatus('joinStatus','Connecting<span class="waiting-dots"></span>','info');
+  const conn = peer.connect(code, { metadata: { name: myName }, reliable: true });
+
+  conn.on('open', ()=>{
+    hostConn = conn;
+    roomId = code;
+    conn.send({type:'JOIN_INFO', name: myName});
+    setStatus('joinStatus','Connected! Waiting for host to deal cards.','success');
+    document.getElementById('joinWaiting').classList.remove('hidden');
+    setupClientConnHandlers(conn);
+  });
+
+  conn.on('error', e=>{
+    setStatus('joinStatus','Could not connect: '+e.message,'error');
+  });
+}
+
+function updateJoinLobbyPlayers(players) {
+  document.getElementById('joinPlayerListWrap').style.display = 'block';
+  document.getElementById('joinPlayerCountBadge').textContent = players.length;
+  document.getElementById('joinPlayerList').innerHTML = players.map(p=>`
+    <div class="player-item">
+      <div class="player-dot ${p.isHost?'host':''}"></div>
+      <span>${p.name}</span>
+      ${p.isHost?'<span style="font-size:0.6rem;color:var(--systems);margin-left:4px">HOST</span>':''}
+    </div>`).join('');
+}
+
+function setStatus(elId, msg, type='info') {
+  const el = document.getElementById(elId);
+  if(!el) return;
+  el.innerHTML = `<div class="status-msg ${type}">${msg}</div>`;
+}
+
+/* ─── HOST DEALS CARDS ──────────────────────────────────── */
+function hostDealCards() {
+  const allPlayers = buildPlayerList(); // [{id,name,isHost}]
+  const n = allPlayers.length;
+  if(n < 2) return;
+
+  // Shuffle deck
+  const deck = [...CARDS].sort(()=>Math.random()-0.5);
+  const hands = allPlayers.map(()=>[]);
+  deck.forEach((card,i) => hands[i%n].push(card));
+
+  // Init host game state
+  const myIdx = allPlayers.findIndex(p=>p.id===myPeerId);
+  G = {
+    players: allPlayers.map((p,i)=>({id:p.id, name:p.name, cardCount:hands[i].length})),
+    myHand: hands[myIdx],
+    round: 1,
+    chooserIdx: 0, // index in players array — first turn goes to player 0 (host)
+    phase: 'choosing',
+    plays: {},
+    chosenStat: null
+  };
+
+  // Send each player their hand
+  allPlayers.forEach((p,i)=>{
+    if(p.id === myPeerId) return; // we keep our own
+    const conn = connections[p.id];
+    if(!conn) return;
+    conn.send({
+      type: 'GAME_START',
+      hand: hands[i],
+      players: G.players,
+      round: G.round,
+      chooserIdx: G.chooserIdx
+    });
+  });
+
+  startGameScreen();
+}
+
+function startGameScreen() {
+  showScreen('screen-game');
+  renderHUD();
+  renderFanHand();
+  setGamePhase();
+}
+
+/* ─── CLIENT RECEIVES GAME START ───────────────────────── */
+function startClientGame(msg) {
+  G = {
+    players: msg.players,
+    myHand: msg.hand,
+    round: msg.round,
+    chooserIdx: msg.chooserIdx,
+    phase: 'choosing',
+    plays: {},
+    chosenStat: null
+  };
+  showScreen('screen-game');
+  renderHUD();
+  renderFanHand();
+  setGamePhase();
+}
+
+/* ─── GAME PHASE MANAGEMENT ─────────────────────────────── */
+function setGamePhase() {
+  const chooser = G.players[G.chooserIdx];
+  const chooserIsMe = chooser.id === myPeerId;
+
+  document.getElementById('hudRound').textContent = `Round ${G.round}`;
+  document.getElementById('arenaMessage').classList.remove('hidden');
+  document.getElementById('statChooser').classList.add('hidden');
+  document.getElementById('combatZone').classList.add('hidden');
+
+  if(G.phase === 'choosing') {
+    if(chooserIsMe) {
+      document.getElementById('arenaMessage').classList.add('hidden');
+      document.getElementById('statChooser').classList.remove('hidden');
+      // Update label based on round
+      const chooserLbl = document.getElementById('statChooserLabel');
+      if(chooserLbl) chooserLbl.textContent = G.round===1 ? 'You go first — pick a stat to battle on' : 'You won last round — pick a stat to battle on';
+      renderStatChooser();
+    } else {
+      document.getElementById('arenaTitle').textContent = `${chooser.name} is choosing a stat`;
+      document.getElementById('arenaSub').textContent = 'Get your best card ready...';
+    }
+  } else if(G.phase === 'waiting') {
+    document.getElementById('arenaTitle').textContent = 'Choose your card!';
+    document.getElementById('arenaSub').textContent = `Stat: ${STATS[SKEYS.indexOf(G.chosenStat)]} — tap your best card below`;
+    // fan stays open
+    openFan();
+  }
+}
+
+function renderStatChooser() {
+  document.getElementById('statChooserGrid').innerHTML = STATS.map((name,i)=>`
+    <button class="stat-pick-btn" onclick="hostChooseStat('${SKEYS[i]}')">${name}</button>
+  `).join('');
+}
+
+function hostChooseStat(statKey) {
+  G.chosenStat = statKey;
+  G.phase = 'waiting';
+  G.plays = {};
+  document.getElementById('statChooser').classList.add('hidden');
+
+  // Broadcast chosen stat to all
+  broadcast({type:'NEW_ROUND', round: G.round, statKey, chooserIdx: G.chooserIdx});
+
+  // Host picks card themselves
+  setGamePhase();
+}
+
+function clientNewRound(msg) {
+  G.round = msg.round;
+  G.chosenStat = msg.statKey;
+  G.chooserIdx = msg.chooserIdx;
+  G.phase = 'waiting';
+  G.plays = {};
+  renderHUD();
+  setGamePhase();
+}
+
+/* ─── PLAYING A CARD ─────────────────────────────────────── */
+let selectedHandIdx = -1;
+
+function selectHandCard(idx) {
+  if(G.phase !== 'waiting') return;
+  selectedHandIdx = idx;
+  renderFanHand();
+
+  // Play the card automatically
+  const card = G.myHand[idx];
+  if(isHost) {
+    G.plays[myPeerId] = card;
+    broadcastPlayedCard(card);
+    checkAllPlayed();
+  } else {
+    hostConn.send({type:'PLAYED_CARD', card, peerId: myPeerId, name: myName});
+    G.plays[myPeerId] = card;
+    // Show combat zone with just my card
+    showMyCombatCard(card);
+  }
+}
+
+function broadcastPlayedCard(card) {
+  broadcast({type:'PLAYED_CARD', card, peerId: myPeerId, name: myName});
+}
+
+function showMyCombatCard(card) {
+  document.getElementById('arenaMessage').classList.add('hidden');
+  document.getElementById('combatZone').classList.remove('hidden');
+  document.getElementById('combatZone').innerHTML = `
+    <div style="text-align:center">
+      ${buildCombatCardHTML(card, myName, G.chosenStat)}
+      <div style="margin-top:16px;font-size:0.78rem;color:var(--text2)">Waiting for others<span class="waiting-dots"></span></div>
+    </div>`;
+  requestAnimationFrame(()=>{
+    const cv = document.querySelector('.combat-card canvas');
+    if(cv) { cv.width=260; cv.height=140; drawCardArt(cv, card, true); }
+  });
+}
+
+/* ─── HOST: CHECK IF ALL PLAYED ──────────────────────────── */
+function checkAllPlayed() {
+  if(!isHost || !G) return;
+  if(Object.keys(G.plays).length < G.players.length) return;
+
+  // All played — reveal
+  const plays = Object.entries(G.plays).map(([pid,card])=>({
+    pid, card, name: G.players.find(p=>p.id===pid)?.name||'?'
+  }));
+
+  // Find winner
+  let best=-1, winnerPlay=null;
+  plays.forEach(p=>{
+    const v = p.card.stats[G.chosenStat];
+    if(v>best){best=v; winnerPlay=p;}
+  });
+
+  // Transfer: everyone else's played card goes to winner's hand
+  const loserCards = plays.filter(p=>p.pid!==winnerPlay.pid).map(p=>p.card);
+
+  // Update hands
+  G.players.forEach(player=>{
+    const play = plays.find(p=>p.pid===player.id);
+    if(!play) return;
+    if(player.id===myPeerId) {
+      // Remove played card from my hand
+      const idx = G.myHand.findIndex(c=>c.id===play.card.id);
+      if(idx!==-1) G.myHand.splice(idx,1);
+    }
+    player.cardCount = player.cardCount - 1;
+  });
+
+  // Winner gains loser cards
+  const winner = G.players.find(p=>p.id===winnerPlay.pid);
+  loserCards.forEach(c=>winner.cardCount++);
+  if(winnerPlay.pid===myPeerId) {
+    G.myHand.push(...loserCards);
+  }
+
+  // Build result message
+  const result = {
+    type: 'ROUND_RESULT',
+    plays,
+    winnerPid: winnerPlay.pid,
+    winnerName: winnerPlay.name,
+    winnerCard: winnerPlay.card,
+    statKey: G.chosenStat,
+    statName: STATS[SKEYS.indexOf(G.chosenStat)],
+    playerCounts: G.players.map(p=>({id:p.id,name:p.name,count:p.count||p.cardCount})),
+    loserCards,
+    nextChooserIdx: G.players.indexOf(winner)
+  };
+
+  // Send transferred cards to winner if not host
+  if(winnerPlay.pid !== myPeerId) {
+    const wConn = connections[winnerPlay.pid];
+    if(wConn) wConn.send({type:'TRANSFER_CARDS', cards: loserCards});
+  }
+  // Remove played card from losers' count (they already sent it)
+  plays.filter(p=>p.pid!==winnerPlay.pid).forEach(p=>{
+    if(p.pid!==myPeerId) {
+      const c2 = connections[p.pid];
+      if(c2) c2.send({type:'LOSE_CARD', cardId: p.card.id});
+    }
+  });
+
+  broadcast({type:'REVEAL_PLAYS', plays, statKey: G.chosenStat});
+  setTimeout(()=>{
+    broadcast(result);
+    hostProcessResult(result);
+  }, 1200);
+}
+
+function hostProcessResult(result) {
+  G.round++;
+  G.chooserIdx = result.nextChooserIdx;
+  G.phase = 'choosing';
+  G.plays = {};
+  G.chosenStat = null;
+  selectedHandIdx = -1;
+  updatePlayerCounts(result.playerCounts);
+  showRoundResult(result);
+  renderHUD();
+  renderFanHand();
+
+  // Check game over
+  const alive = G.players.filter(p=>p.cardCount>0);
+  if(alive.length===1) {
+    setTimeout(()=>endGame(alive[0].name, alive[0].id===myPeerId), 2000);
+  }
+}
+
+/* ─── CLIENT: RECEIVE REVEAL & RESULT ───────────────────── */
+function clientRevealPlays(msg) {
+  // Show all cards flying in
+  document.getElementById('arenaMessage').classList.add('hidden');
+  document.getElementById('combatZone').classList.remove('hidden');
+  renderCombatZone(msg.plays, msg.statKey);
+}
+
+function clientRoundResult(msg) {
+  G.round = msg.round || G.round+1;
+  G.chooserIdx = msg.nextChooserIdx;
+  G.phase = 'choosing';
+  G.plays = {};
+  G.chosenStat = null;
+  selectedHandIdx = -1;
+  updatePlayerCounts(msg.playerCounts);
+  showRoundResult(msg);
+  renderHUD();
+  renderFanHand();
+}
+
+function clientGameOver(msg) {
+  endGame(msg.winnerName, msg.winnerId===myPeerId);
+}
+
+/* ─── CLIENT: HAND MANAGEMENT ──────────────────────────── */
+
+/* ─── COMBAT ZONE RENDER ─────────────────────────────────── */
+function buildCombatCardHTML(card, playerName, statKey) {
+  const col = CAT_COLORS[card.category];
+  const statRows = SKEYS.map((k,i)=>`
+    <div class="cc-stat-row${k===statKey?' chosen':''}">
+      <span class="cc-stat-lbl">${STAT_SHORT[i]}</span>
+      <div class="cc-stat-track"><div class="cc-stat-fill" style="width:${card.stats[k]}%;background:${col}"></div></div>
+      <span class="cc-stat-val">${card.stats[k]}</span>
+    </div>`).join('');
+  const rotAngles=[-8,5,-4,7,-6,3];
+  return `
+    <div class="combat-card" style="--rot:${rotAngles[Math.abs(hashStr(playerName))%6]}deg;margin:6px" data-player="${playerName}">
+      <div class="cc-art">
+        <canvas data-cc-art="${card.id}-${playerName}" width="260" height="140"></canvas>
+        <div class="cc-art-fade"></div>
+        <div class="cc-emoji">${card.emoji}</div>
+        <div class="cc-player">${playerName}</div>
+      </div>
+      <div class="cc-body">
+        <div class="cc-name">${card.name}</div>
+        <div class="cc-stats">${statRows}</div>
+      </div>
+    </div>`;
+}
+
+function renderCombatZone(plays, statKey) {
+  const zone = document.getElementById('combatZone');
+  zone.classList.remove('hidden');
+  zone.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center">
+    ${plays.map(p=>buildCombatCardHTML(p.card, p.name, statKey)).join('')}
+  </div>`;
+
+  requestAnimationFrame(()=>{
+    plays.forEach(p=>{
+      const cv = document.querySelector(`canvas[data-cc-art="${p.card.id}-${p.name}"]`);
+      if(cv){ cv.width=260; cv.height=140; drawCardArt(cv, p.card, true); }
+    });
+  });
+}
+
+/* ─── ROUND RESULT DISPLAY ──────────────────────────────── */
+function showRoundResult(result) {
+  // Apply winner/loser classes to combat cards with slide-toward-winner physics
+  const winnerEl = [...document.querySelectorAll('.combat-card')].find(el=>el.querySelector('.cc-player')?.textContent===result.winnerName);
+  document.querySelectorAll('.combat-card').forEach(el=>{
+    const playerLabel = el.querySelector('.cc-player')?.textContent;
+    const isWinner = playerLabel===result.winnerName;
+    if(isWinner) {
+      el.classList.add('winner-card');
+    } else {
+      // Calculate slide direction toward the winner card
+      if(winnerEl) {
+        const wRect=winnerEl.getBoundingClientRect(), eRect=el.getBoundingClientRect();
+        const sx = wRect.left+wRect.width/2 - (eRect.left+eRect.width/2);
+        const sy = wRect.top+wRect.height/2 - (eRect.top+eRect.height/2);
+        el.style.setProperty('--slide-x', sx+'px');
+        el.style.setProperty('--slide-y', sy+'px');
+      }
+      el.classList.add('loser-card');
+    }
+  });
+
+  document.getElementById('resWinnerName').textContent = `🏆 ${result.winnerName}`;
+  document.getElementById('resWinnerCard').textContent =
+    `${result.winnerCard.emoji} ${result.winnerCard.name} won on ${result.statName} (${result.winnerCard.stats[result.statKey]})`;
+
+  document.getElementById('resScores').innerHTML = (result.playerCounts||G.players).map(p=>`
+    <div class="result-score-pill ${p.id===result.winnerPid?'winner':''}">
+      ${p.name}: ${p.count||p.cardCount} cards
+    </div>`).join('');
+
+  document.getElementById('battleResultOverlay').classList.add('show');
+}
+
+function dismissResult() {
+  document.getElementById('battleResultOverlay').classList.remove('show');
+  document.getElementById('combatZone').classList.add('hidden');
+  setGamePhase();
+  openFan();
+}
+
+/* ─── HAND MANAGEMENT ───────────────────────────────────── */
+function updatePlayerCounts(playerCounts) {
+  if(!playerCounts || !G) return;
+  playerCounts.forEach(pc=>{
+    const p = G.players.find(x=>x.id===pc.id);
+    if(p) p.cardCount = pc.count||pc.cardCount;
+  });
+}
+
+/* ─── FAN HAND ───────────────────────────────────────────── */
+let fanOpen = false;
+
+function toggleFan() {
+  fanOpen = !fanOpen;
+  const fhz=document.getElementById('fanHandZone');
+  if(fhz) fhz.classList.toggle('open', fanOpen);
+  document.getElementById('fanContainer').classList.toggle('open', fanOpen);
+  document.getElementById('fanArrow').textContent = fanOpen?'▼':'▲';
+}
+function openFan() {
+  fanOpen = true;
+  const fhz=document.getElementById('fanHandZone');
+  if(fhz) fhz.classList.add('open');
+  document.getElementById('fanContainer').classList.add('open');
+  document.getElementById('fanArrow').textContent = '▼';
+}
+
+function renderFanHand() {
+  if(!G) return;
+  const hand = G.myHand;
+  document.getElementById('fanCount').textContent = hand.length;
+  const container = document.getElementById('fanContainer');
+  container.innerHTML = hand.map((card,i)=>`
+    <div class="hand-card ${i===selectedHandIdx?'selected':''}" onclick="selectHandCard(${i})">
+      <div class="hc-art">
+        <canvas data-hc-art="${card.id}-${i}" width="200" height="130"></canvas>
+        <div class="hc-art-fade"></div>
+        <div class="hc-emoji">${card.emoji}</div>
+      </div>
+      <div class="hc-body">
+        <div class="hc-name">${card.name}</div>
+        ${G.chosenStat?`<div class="hc-val">${card.stats[G.chosenStat]}</div>`:''}
+      </div>
+      <button class="hc-deep" onclick="event.stopPropagation();openModal('${card.id}')">🔍 Deep dive</button>
+    </div>`).join('');
+
+  requestAnimationFrame(()=>{
+    hand.forEach((card,i)=>{
+      const cv = document.querySelector(`canvas[data-hc-art="${card.id}-${i}"]`);
+      if(cv){ cv.width=200; cv.height=130; drawCardArt(cv,card,true); }
+    });
+  });
+}
+
+/* ─── HUD ────────────────────────────────────────────────── */
+function renderHUD() {
+  if(!G) return;
+  const chooser = G.players[G.chooserIdx];
+  document.getElementById('hudRound').textContent = `Round ${G.round}`;
+  document.getElementById('hudPlayers').innerHTML = G.players.map(p=>{
+    const isMe = p.id===myPeerId;
+    const isChooser = chooser && p.id===chooser.id && G.phase==='choosing';
+    const elim = p.cardCount===0;
+    let cls='hud-player-chip';
+    if(isMe) cls+=' me';
+    if(isChooser) cls+=' chooser';
+    if(elim) cls+=' eliminated';
+    return `<div class="${cls}">
+      <span class="hud-chip-name">${isMe?'You':p.name}${isChooser?' ⭐':''}</span>
+      <span class="hud-chip-count">${p.cardCount}</span>
+    </div>`;
+  }).join('');
+}
+
+/* ─── GAME OVER ──────────────────────────────────────────── */
+function endGame(winnerName, isMeWinner) {
+  const title = isMeWinner ? '🎉 You win!' : `${winnerName} wins!`;
+  const sub = isMeWinner
+    ? 'You captured all the cards! Nature\'s top strategist!'
+    : `${winnerName} collected all 40 cards. Better luck next time!`;
+  document.getElementById('goTitle').textContent = title;
+  document.getElementById('goSub').textContent = sub;
+  document.getElementById('gameOverOverlay').classList.add('show');
+  if(isHost) broadcast({type:'GAME_OVER', winnerName, winnerId: myPeerId});
+}
+
+/* ─── PATCH INCOMING CLIENT MESSAGES ───────────────────── */
+// We need to handle TRANSFER_CARDS and LOSE_CARD in the client conn handler
+// Patch the existing setup to add these
+const _clientDataHandler = (msg) => {
+  if(msg.type==='TRANSFER_CARDS' && G) {
+    G.myHand.push(...msg.cards);
+    renderFanHand(); renderHUD();
+  }
+  if(msg.type==='LOSE_CARD' && G) {
+    const idx = G.myHand.findIndex(c=>c.id===msg.cardId);
+    if(idx!==-1) G.myHand.splice(idx,1);
+    renderFanHand(); renderHUD();
+  }
+  if(msg.type==='PLAYED_CARD' && isHost && G) {
+    G.plays = G.plays||{};
+    G.plays[msg.peerId||msg.pid] = msg.card;
+    checkAllPlayed();
+  }
+};
+
+// Override setupClientConnHandlers to include extra handlers
+function setupClientConnHandlers(conn) {
+  conn.on('data', msg=>{
+    _clientDataHandler(msg);
+    if(msg.type==='PLAYER_LIST') updateJoinLobbyPlayers(msg.players);
+    if(msg.type==='GAME_START') startClientGame(msg);
+    if(msg.type==='NEW_ROUND')  clientNewRound(msg);
+    if(msg.type==='REVEAL_PLAYS') clientRevealPlays(msg);
+    if(msg.type==='ROUND_RESULT') clientRoundResult(msg);
+    if(msg.type==='GAME_OVER')  clientGameOver(msg);
+  });
+  conn.on('close', ()=>{
+    setStatus('joinStatus','Disconnected from host.','error');
+  });
+}
+
+/* ─── INIT & KEYBOARD ────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', ()=>{
+  initDashboard();
+});
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape') closeModal();
+});
+</script>
+</body>
+</html>
+
